@@ -145,7 +145,15 @@
   function extractTopic(text) {
     var t = (text || '').replace(/^(hey\s+)?jarvis,?\s*/i, '');
     t = t.replace(/ស្រាវជ្រាវ(អំពី|លើ)?/g, ' ');
-    t = t.replace(/\b(research|find|compare|analyse|analyze|explain|what is|what are|why|how to|how|tell me about|about|presenting|present|show|give|please|and|do|to|me|the|a|an|on|of|for|with)\b/gi, ' ');
+    // Strip trailing present/ask phrases FIRST (e.g. "and present it to me"),
+    // before the word list runs — otherwise "it"/"me" leftovers leak into the
+    // topic ("research VR and present it to me" used to give "VR it").
+    // Only strip when the phrase is introduced by "and"/"please" or when
+    // "present" is followed by a pronoun ("present it to me"), so a bare
+    // "present VR" keeps its topic.
+    t = t.replace(/\b(and|please)\s+(present|presenting|show|brief)[^.]*$/i, ' ');
+    t = t.replace(/\bpresent(ing)?\s+(it|this|that|them)\b[^.]*$/i, ' ');
+    t = t.replace(/\b(research|find|compare|analyse|analyze|explain|what is|what are|why|how to|how|tell me about|about|presenting|present|show|give|please|and|do|to|me|the|a|an|on|of|for|with|it|this|that|these|those|now|again|slides?|deck|briefing|brief|us|them)\b/gi, ' ');
     t = t.replace(/[^\w\s\u1780-\u17FF\-]/g, ' ').replace(/\s+/g, ' ').trim();
     return t;
   }
@@ -865,7 +873,7 @@
   renderTasks();
   updateVoiceToggle();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3-muse-look · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.1-layout-fix · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
