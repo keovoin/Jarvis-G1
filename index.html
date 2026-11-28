@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jarvis — Khmer Voice Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="hud" id="hud">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot"></span> J.A.R.V.I.S.</div>
+    <div class="top-status" id="topStatus">SYSTEMS READY</div>
+  </header>
+
+  <main class="stage">
+    <!-- Animated reactor core -->
+    <section class="core-wrap" aria-label="Jarvis core">
+      <div class="ring ring-1"></div>
+      <div class="ring ring-2"></div>
+      <div class="ring ring-3"></div>
+      <div class="ripple ripple-1"></div>
+      <div class="ripple ripple-2"></div>
+      <div class="ripple ripple-3"></div>
+      <div class="orbit orbit-1"><span class="sat"></span></div>
+      <div class="orbit orbit-2"><span class="sat sat-2"></span></div>
+      <div class="sweep"></div>
+      <button class="core" id="coreBtn" type="button" aria-label="Talk to Jarvis">
+        <span class="core-inner">
+          <span class="core-label">JARVIS</span>
+          <span class="core-sub" id="coreSub">ស្តាប់ហើយ…</span>
+        </span>
+      </button>
+      <div class="scanline"></div>
+    </section>
+
+    <div class="status-line">
+      <span class="status-pill" id="wakePill">WAKE WORD: ON</span>
+      <span class="status-text" id="statusText">starting listener…</span>
+    </div>
+
+    <!-- Always-moving equalizer -->
+    <div class="eq" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <p class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, tap លើ panel ម្តង រួចចុច Allow mic។</p>
+    <p class="limit-note">Khmer voice អាស្រ័យលើ device browser របស់អ្នក — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
+
+    <section class="controls">
+      <button id="speakBtn" type="button">🎙️ និយាយ / Speak</button>
+      <button id="stopBtn" type="button">⏹ Stop</button>
+      <label class="voice-toggle">Voice reply
+        <select id="voiceMode">
+          <option value="auto">Auto (Khmer if available)</option>
+          <option value="km">Khmer</option>
+          <option value="en">English</option>
+          <option value="off">Off (text only)</option>
+        </select>
+      </label>
+      <label class="voice-toggle">Language
+        <select id="langMode">
+          <option value="km">ខ្មែរ + English</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="quick">
+      <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
+      <button type="button" data-prompt="Jarvis, ប្រាប់ខ្ញុំថា task ខ្ញុំមានអ្វីខ្លះ">Task ខ្ញុំមានអ្វីខ្លះ?</button>
+      <button type="button" data-prompt="Jarvis, សួស្តី">សួស្តី Jarvis</button>
+    </section>
+
+    <section class="chat" id="chatLog" aria-live="polite"></section>
+
+    <form class="composer" id="composer">
+      <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, ចាំថា…)" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>
+
+    <section class="tasks">
+      <h2>Tasks <span id="taskCounter">0 TASK ACTIVE</span></h2>
+      <ul id="taskList"></ul>
+      <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
+    </section>
+  </main>
+
+  <footer class="foot">Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1</footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
