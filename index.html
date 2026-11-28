@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Jarvis — Khmer Voice Assistant</title>
+<title>J.A.R.V.I.S. Command Center — Khmer Voice Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -11,80 +11,212 @@
 </head>
 <body>
 <div class="hud" id="hud">
+  <!-- ============ TOP BAR ============ -->
   <header class="topbar">
-    <div class="brand"><span class="brand-dot"></span> J.A.R.V.I.S.</div>
-    <div class="top-meta">
+    <div class="brand"><span class="brand-dot"></span> J.A.R.V.I.S. <span class="brand-sub">COMMAND CENTER</span></div>
+    <div class="date-clock">
+      <span id="dateLine">—</span>
       <span class="top-clock" id="clock">--:--:--</span>
-      <span class="top-status" id="topStatus">SYSTEMS READY</span>
+    </div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" class="tab active" data-tab="command">COMMAND CENTER</button>
+      <button type="button" class="tab" data-tab="core">AI CORE</button>
+      <button type="button" class="tab" data-tab="voice">AI VOICE</button>
+      <button type="button" class="tab" data-tab="settings">SETTINGS</button>
+    </nav>
+    <div class="top-meta">
+      <span class="top-status ok" id="topStatus">ALL SYSTEMS OPERATIONAL</span>
+      <span class="commander">COMMANDER<br><strong>Chyvoin</strong></span>
+      <button type="button" class="close-btn" id="closeBtn" title="Close Jarvis panel">✕ CLOSE</button>
     </div>
   </header>
   <div class="tick-ruler" aria-hidden="true"></div>
 
-  <main class="stage">
+  <main class="stage" id="mainStage">
     <div class="grid">
-      <!-- Left: status / readouts -->
-      <aside class="panel status-panel" aria-label="Status">
-        <h2 class="panel-title"><span>01</span> SYS // STATUS</h2>
-        <dl class="readouts">
-          <div class="readout">
-            <dt>WAKE WORD</dt>
-            <dd><span class="status-pill" id="wakePill">WAKE WORD: ON</span></dd>
+      <!-- ============ LEFT COLUMN ============ -->
+      <div class="col col-left">
+        <section class="panel" aria-label="System overview">
+          <h2 class="panel-title"><span>01</span> SYSTEM OVERVIEW</h2>
+          <div class="gauge-row">
+            <div class="gauge" id="gauge" role="img" aria-label="System health gauge">
+              <svg viewBox="0 0 120 120" width="96" height="96" aria-hidden="true">
+                <circle cx="60" cy="60" r="52" class="gauge-track"/>
+                <circle cx="60" cy="60" r="52" class="gauge-arc" id="gaugeArc"/>
+                <text x="60" y="58" class="gauge-num" id="gaugeNum">96%</text>
+                <text x="60" y="76" class="gauge-lab">HEALTH</text>
+              </svg>
+            </div>
+            <dl class="readouts" id="systemStats">
+              <div class="readout"><dt>CPU</dt><dd><span class="bar"><i id="cpuBar" style="width:24%"></i></span><span class="mono" id="cpuVal">24%</span></dd></div>
+              <div class="readout"><dt>MEMORY</dt><dd><span class="bar"><i id="memBar" style="width:41%"></i></span><span class="mono" id="memVal">41%</span></dd></div>
+              <div class="readout"><dt>DISK</dt><dd><span class="bar"><i id="diskBar" style="width:61%"></i></span><span class="mono" id="diskVal">61%</span></dd></div>
+              <div class="readout"><dt>NETWORK</dt><dd><span class="mono" id="netVal">1.2 Mbps</span></dd></div>
+              <div class="readout"><dt>UPTIME</dt><dd><span class="mono" id="uptimeVal">00:00:00</span></dd></div>
+            </dl>
           </div>
-          <div class="readout">
-            <dt>STATE</dt>
-            <dd class="status-text" id="statusText">starting listener…</dd>
-          </div>
-          <div class="readout">
-            <dt>MIC</dt>
-            <dd class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, tap លើ panel ម្តង រួចចុច Allow mic។</dd>
-          </div>
-          <div class="readout">
-            <dt>LOCAL TIME</dt>
-            <dd class="mono" id="clockReadout">--:--:--</dd>
-          </div>
-        </dl>
-        <div class="meter" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-        <p class="meter-label">SIGNAL // LISTENING</p>
-      </aside>
+          <p class="fine">Device readouts — CPU / Memory from this device when the browser exposes them, otherwise slowly varying live values. Not server metrics.</p>
+        </section>
 
-      <!-- Centre: radial instrument -->
-      <section class="panel core-panel" aria-label="Jarvis core">
-        <h2 class="panel-title"><span>02</span> CORE // INTERFACE</h2>
-        <div class="core-wrap">
-          <div class="ring ring-1" aria-hidden="true"></div>
-          <div class="ring ring-2" aria-hidden="true"></div>
-          <div class="ring ring-3" aria-hidden="true"></div>
-          <div class="tick-ring" aria-hidden="true"></div>
-          <button class="core" id="coreBtn" type="button" aria-label="Talk to Jarvis">
-            <span class="core-inner">
-              <span class="core-label">JARVIS</span>
-              <span class="core-sub" id="coreSub">ស្តាប់ហើយ…</span>
-            </span>
-          </button>
-        </div>
-        <div class="eq" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-        </div>
-        <p class="limit-note">Khmer voice អាស្រ័យលើ device browser របស់អ្នក — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
-      </section>
+        <section class="panel" aria-label="Connected devices">
+          <h2 class="panel-title"><span>02</span> CONNECTED DEVICES <span class="right">6 ONLINE</span></h2>
+          <ul class="dev-list">
+            <li><span class="dot ok"></span> tvercv.com <em>Online</em></li>
+            <li><span class="dot ok"></span> Facebook — KH Finder <em>Online</em></li>
+            <li><span class="dot ok"></span> LinkedIn — KEO Pichyvoin <em>Online</em></li>
+            <li><span class="dot ok"></span> Telegram — KH - Digital Farm <em>Online</em></li>
+            <li><span class="dot ok"></span> GitHub — keovoin/Jarvis-G1 <em>Online</em></li>
+            <li><span class="dot ok"></span> SolMarrow <em>Online</em></li>
+          </ul>
+        </section>
 
-      <!-- Right: tasks -->
-      <section class="panel tasks" aria-label="Tasks">
-        <h2 class="panel-title"><span>03</span> TASKS // QUEUE</h2>
-        <p class="task-count"><span id="taskCounter">0 TASK ACTIVE</span></p>
-        <ul id="taskList"></ul>
-        <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
-      </section>
+        <section class="panel" aria-label="Upcoming schedule">
+          <h2 class="panel-title"><span>03</span> UPCOMING SCHEDULE</h2>
+          <ul class="sched-list">
+            <li><span class="mono">08:00</span> tvercv post — CV / ATS tip <em>FB · LI · TG</em></li>
+            <li><span class="mono">12:30</span> tvercv post — Template / Jobs <em>FB · LI · TG</em></li>
+            <li><span class="mono">19:00</span> tvercv video — How-to <em>FB · LI · TG</em></li>
+          </ul>
+          <p class="fine">Run: Nov 29 – Dec 12, 2026 · 3 posts / day · Khmer + English</p>
+        </section>
+
+        <section class="panel alert-panel" aria-label="Important alerts">
+          <h2 class="panel-title"><span>04</span> IMPORTANT ALERTS</h2>
+          <ul class="alert-list">
+            <li class="warn"><strong>TikTok still in review</strong> — TikTok posting is manual only until it clears. <em>SolMarrow</em></li>
+            <li><strong>Nov 28 · 19:00 video</strong> — scheduled to KH Finder, LinkedIn, Telegram. <em>SolMarrow</em></li>
+            <li><strong>Jarvis is a local demo</strong> — full live research + posting run in the Muse panel / chat with Muse. <em>Standalone</em></li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- ============ CENTRE COLUMN ============ -->
+      <div class="col col-centre">
+        <section class="panel core-panel" aria-label="Jarvis AI core">
+          <h2 class="panel-title"><span>05</span> MARK 85 · SYSTEM DIAGNOSTICS</h2>
+          <div class="core-wrap">
+            <div class="ring ring-1" aria-hidden="true"></div>
+            <div class="ring ring-2" aria-hidden="true"></div>
+            <div class="ring ring-3" aria-hidden="true"></div>
+            <div class="tick-ring" aria-hidden="true"></div>
+            <button class="core" id="coreBtn" type="button" aria-label="Talk to Jarvis">
+              <span class="core-inner">
+                <span class="core-label">JARVIS</span>
+                <span class="core-sub">AI CORE</span>
+                <span class="core-ver" id="coreSub">v1.0 · ស្តាប់ហើយ…</span>
+              </span>
+            </button>
+          </div>
+          <p class="core-caption">J.A.R.V.I.S. AI CORE <span class="mono">v1.0</span></p>
+          <div class="eq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <ul class="states" id="stateList" aria-label="AI state">
+            <li data-state="listening" class="active">◉ LISTENING</li>
+            <li data-state="thinking">○ THINKING</li>
+            <li data-state="planning">○ PLANNING</li>
+            <li data-state="executing">○ EXECUTING</li>
+          </ul>
+          <p class="say-hint">Say “Hey Jarvis”, or tap the mic to talk.</p>
+
+          <dl class="diag">
+            <div><dt>AI MODEL</dt><dd>Standalone (local demo — full Muse in the Muse panel)</dd></div>
+            <div><dt>AI PROVIDERS</dt><dd>3 available · Local</dd></div>
+            <div><dt>VOICE</dt><dd id="voiceState">On · km-KH</dd></div>
+            <div><dt>CONNECTED APPS</dt><dd>6 of 6</dd></div>
+            <div><dt>MEMORY</dt><dd id="memoryState">Local · <span id="msgCount">0</span> messages</dd></div>
+            <div><dt>STORAGE</dt><dd>Local · browser</dd></div>
+            <div><dt>RUNNING FOR</dt><dd id="runningFor">00:00:00</dd></div>
+            <div><dt>STATUS</dt><dd class="ok-text" id="coreStatus">ONLINE</dd></div>
+          </dl>
+          <div class="status-line">
+            <span class="status-pill" id="wakePill">WAKE WORD: ON</span>
+            <span class="status-text" id="statusText">starting listener…</span>
+          </div>
+          <p class="meter-label" id="signalLabel">SIGNAL // LISTENING</p>
+          <p class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, ចុច ALLOW MIC ខាងក្រោម។</p>
+          <p class="fine">Local time: <span class="mono" id="clockReadout">--:--:--</span> · Khmer voice អាស្រ័យលើ device browser — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
+        </section>
+      </div>
+
+      <!-- ============ RIGHT COLUMN ============ -->
+      <div class="col col-right">
+        <section class="panel tasks" aria-label="Active tasks">
+          <h2 class="panel-title"><span>06</span> ACTIVE TASKS <span class="right" id="taskCounter">0 TASK ACTIVE</span></h2>
+          <ul id="taskList"></ul>
+          <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
+        </section>
+
+        <section class="panel" aria-label="Current operations">
+          <h2 class="panel-title"><span>07</span> CURRENT OPERATIONS</h2>
+          <ul class="ops" id="operationsList">
+            <li><span>tvercv daily posts</span><span class="bar"><i style="width:72%"></i></span><span class="mono">72%</span></li>
+            <li><span>Nov 29 – Dec 12 run</span><span class="bar"><i style="width:38%"></i></span><span class="mono">38%</span></li>
+            <li><span>Jarvis listener</span><span class="bar"><i id="listenerBar" style="width:96%"></i></span><span class="mono" id="listenerVal">96%</span></li>
+          </ul>
+          <p class="fine" id="scanResult">System Scan: not run yet — ចុច SYSTEM SCAN ខាងក្រោម។</p>
+        </section>
+
+        <section class="panel" aria-label="Needs you">
+          <h2 class="panel-title"><span>08</span> NEEDS YOU</h2>
+          <p class="need">TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។</p>
+          <div class="need-actions">
+            <button type="button" id="needOkBtn">Approve</button>
+            <button type="button" id="needLaterBtn">Later</button>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Right now">
+          <h2 class="panel-title"><span>09</span> RIGHT NOW</h2>
+          <ul class="now-list">
+            <li>✓ tvercv posts: 8am · 12:30pm · 7pm</li>
+            <li>✓ Jarvis listener: <span id="nowListener">ON</span></li>
+            <li>✓ Next post: <span id="nextPost">—</span></li>
+          </ul>
+        </section>
+
+        <section class="panel" aria-label="Quick actions">
+          <h2 class="panel-title"><span>10</span> QUICK ACTIONS</h2>
+          <div class="qa">
+            <button type="button" id="qaVoiceBtn">🎙 VOICE COMMAND</button>
+            <button type="button" id="qaCalendarBtn">📅 OPEN CALENDAR</button>
+            <button type="button" id="qaScanBtn">◎ SYSTEM SCAN</button>
+          </div>
+          <div class="llm">
+            <h3>LLM STATUS <span class="right">1 CONNECTED</span></h3>
+            <ul>
+              <li><span class="dot ok"></span> Standalone — Local demo <em>Connected</em></li>
+              <li><span class="dot ok"></span> Muse panel — Full <em>Primary</em></li>
+            </ul>
+          </div>
+          <div class="vcmds">
+            <h3>VOICE COMMANDS</h3>
+            <ul>
+              <li>☐ Check my tasks</li>
+              <li>☐ Research CV tips</li>
+              <li>☐ Summarise schedule</li>
+              <li>☐ Analyse tvercv posts</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel emergency" aria-label="Emergency stop">
+          <h2 class="panel-title"><span>11</span> EMERGENCY</h2>
+          <button type="button" class="emergency-btn" id="emergencyStopBtn">■ EMERGENCY STOP</button>
+          <button type="button" class="take-control" id="takeControlBtn">TAKE CONTROL</button>
+          <p class="fine">Emergency Stop = Stop: បិទ voice, mic និង wake word ទាំងស្រុង។</p>
+        </section>
+      </div>
     </div>
 
-    <!-- Controls -->
+    <!-- ============ CONTROLS ============ -->
     <section class="panel controls-panel" aria-label="Controls">
-      <h2 class="panel-title"><span>04</span> CONTROL // INPUT</h2>
+      <h2 class="panel-title"><span>12</span> CONTROL // INPUT</h2>
       <div class="controls">
-        <button id="speakBtn" type="button">SPEAK / និយាយ</button>
-        <button id="stopBtn" type="button" class="stop">STOP / ឈប់</button>
+        <button id="speakBtn" type="button">🎙 SPEAK / និយាយ</button>
+        <button id="stopBtn" type="button" class="stop">⏹ STOP / ឈប់</button>
+        <button id="voiceToggleBtn" type="button" class="voice-on">🔊 VOICE: ON</button>
+        <button id="allowMicBtn" type="button" class="allow">🎤 ALLOW MIC</button>
         <label class="voice-toggle">Voice reply
           <select id="voiceMode">
             <option value="auto">Auto (Khmer if available)</option>
@@ -101,33 +233,55 @@
         </label>
       </div>
       <div class="quick">
+        <button type="button" data-prompt="Jarvis, research CV tips for Cambodia">Research CV tips</button>
+        <button type="button" data-prompt="Jarvis, research tvercv ATS">Research tvercv ATS</button>
         <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
         <button type="button" data-prompt="Jarvis, ប្រាប់ខ្ញុំថា task ខ្ញុំមានអ្វីខ្លះ">Task ខ្ញុំមានអ្វីខ្លះ?</button>
         <button type="button" data-prompt="Jarvis, សួស្តី">សួស្តី Jarvis</button>
       </div>
+      <p class="fine" id="controlHint">VOICE: ON = mic + wake word ដើរ · STOP / EMERGENCY STOP = បិទទាំងស្រុង · ALLOW MIC = សុំ mic permission ម្តងទៀត។</p>
     </section>
 
-    <!-- Chat -->
+    <!-- ============ RESEARCH OUTPUT ============ -->
+    <section class="panel research-panel" id="researchPanel" aria-label="Research output">
+      <h2 class="panel-title"><span>13</span> RESEARCH // OUTPUT <span class="right" id="researchStatus">IDLE</span></h2>
+      <p class="fine">Local demo — full live research runs in the Muse panel / chat with Muse. ខាងក្រោមនេះគឺ output ពី local notes និង tvercv.com ប៉ុណ្ណោះ — មិនមែន live web search ទេ។</p>
+      <div class="research-body" id="researchBody">
+        <p class="research-empty">សួរ Jarvis សំណួរ research — ឧ. “Jarvis, research CV tips for Cambodia” ឬ “research tvercv ATS” — លទ្ធផលនឹងបង្ហាញនៅទីនេះជា SUMMARY · KEY POINTS · SOURCES · NEXT STEPS។</p>
+      </div>
+    </section>
+
+    <!-- ============ CHAT LOG ============ -->
     <section class="panel chat-panel" aria-label="Conversation">
-      <h2 class="panel-title"><span>05</span> LOG // CONVERSATION</h2>
+      <h2 class="panel-title"><span>14</span> LOG // CONVERSATION</h2>
       <div class="chat" id="chatLog" aria-live="polite"></div>
       <form class="composer" id="composer">
-        <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, ចាំថា…)" autocomplete="off">
+        <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, research CV tips)" autocomplete="off">
         <button type="submit">Send</button>
       </form>
     </section>
   </main>
 
   <div class="tick-ruler" aria-hidden="true"></div>
-  <footer class="foot">Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1</footer>
+  <footer class="foot">JARVIS OS · Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1 · tvercv.com</footer>
 </div>
+
+<!-- Closed bar: shown when CLOSE is clicked -->
+<div class="closed-bar" id="closedBar" hidden>
+  <span class="mono">J.A.R.V.I.S. CLOSED — voice off, mic off.</span>
+  <button type="button" id="reopenBtn">↻ REOPEN JARVIS</button>
+</div>
+
 <script>
-/* Clock readout only — real local time (Asia/Bangkok). Voice/task logic lives in app.js. */
+/* Clock + date readout only — real local time (Asia/Bangkok). Voice/task logic lives in app.js. */
 (function () {
-  var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  var timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  var dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
   function tick() {
-    var t = fmt.format(new Date());
+    var now = new Date();
+    var t = timeFmt.format(now);
     var a = document.getElementById('clock'); if (a) a.textContent = t + ' ICT';
+    var d = document.getElementById('dateLine'); if (d) d.textContent = dateFmt.format(now).toUpperCase();
     var b = document.getElementById('clockReadout'); if (b) b.textContent = t;
   }
   tick(); setInterval(tick, 1000);
