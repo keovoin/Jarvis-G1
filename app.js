@@ -18,7 +18,7 @@
   var mode = 'standby'; // 'standby' | 'awake'
   var awakeTimer = null;
   var recognition = null;
-  var wakeArmed = true; // stays armed even if mic is blocked — never switches off by itself
+  var wakeArmed = true; // ON by default; Stop sets it false, Speak sets it true again
   var recognitionRunning = false;
   var lastHeard = '';
 
@@ -144,8 +144,8 @@
   function goStandby() {
     mode = 'standby';
     clearTimeout(awakeTimer);
-    wakePill.textContent = 'WAKE WORD: ON';
-    setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…');
+    wakePill.textContent = wakeArmed ? 'WAKE WORD: ON' : 'WAKE WORD: OFF';
+    setStatus(wakeArmed ? 'standby — ហៅ “Hey Jarvis”…' : 'stopped — ចុច Speak ដើម្បីចាប់ផ្តើមវិញ', wakeArmed ? 'ស្តាប់ហើយ…' : 'ឈប់ហើយ');
   }
   function wakeUp() {
     mode = 'awake';
@@ -160,6 +160,7 @@
 
   /* ---------- speech input: wake word, ON by default, auto-starts ---------- */
   function startRecognition() {
+    if (!wakeArmed) return; // user pressed Stop — do not restart
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       setStatus('browser នេះមិន support SpeechRecognition ទេ — សូមប្រើ Chrome / Android', 'ប្រើ typing');
@@ -193,9 +194,8 @@
       }
     };
     recognition.onerror = function (event) {
-      // Stay armed — do NOT switch wake word off. Browser may block mic until one tap.
+      // Stay armed only if the user has not pressed Stop. Browser may block mic until one tap.
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        wakeArmed = true;
         setStatus('starting listener… — tap លើ panel ម្តង រួចចុច Allow mic', 'tap ម្តង');
         micNote.textContent = 'Mic ត្រូវការ permission — tap លើ panel ម្តង រួចចុច Allow mic។ Wake word នៅតែ armed, មិនបិទទេ។';
       } else if (event.error === 'no-speech' || event.error === 'aborted') {
@@ -215,26 +215,39 @@
       setStatus('starting listener…', 'ស្តាប់ហើយ…');
       setTimeout(function () { if (mode === 'standby') setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
     } catch (e) {
-      // start() can throw if called too soon; onend / tap will re-arm.
+      // start() can throw if called too soon; onend / tap will re-arm — only if still armed.
       recognitionRunning = false;
-      setTimeout(startRecognition, 800);
+      if (wakeArmed) setTimeout(startRecognition, 800);
     }
   }
 
   // Re-arm on ANY tap anywhere if the browser blocked the mic until one interaction.
+  // But never re-arm after the user pressed Stop — Stop means stopped.
   document.addEventListener('pointerdown', function () {
-    if (!recognitionRunning) startRecognition();
+    if (wakeArmed && !recognitionRunning) startRecognition();
   });
 
-  document.getElementById('coreBtn').addEventListener('click', function () {
+  function startListening() {
+    // Speak / core = Start: re-arm the wake word, then wake up.
+    wakeArmed = true;
+    wakePill.textContent = 'WAKE WORD: ON';
+    micNote.textContent = 'Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, tap លើ panel ម្តង រួចចុច Allow mic។';
     if (mode === 'standby') wakeUp(); else startRecognition();
+  }
+
+  document.getElementById('coreBtn').addEventListener('click', function () {
+    startListening();
   });
   document.getElementById('speakBtn').addEventListener('click', function () {
-    if (mode === 'standby') wakeUp(); else startRecognition();
+    startListening();
   });
   document.getElementById('stopBtn').addEventListener('click', function () {
+    // Stop must actually stop: disarm the wake word FIRST, so onend does not restart it.
+    wakeArmed = false;
+    clearTimeout(awakeTimer);
     try { if (recognition) recognition.stop(); } catch (e) {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    recognitionRunning = false;
     goStandby();
   });
   document.querySelectorAll('.quick button').forEach(function (btn) {
