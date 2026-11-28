@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=v1.1-fix2">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -103,11 +103,11 @@
               <span class="core-inner">
                 <span class="core-label">JARVIS</span>
                 <span class="core-sub">AI CORE</span>
-                <span class="core-ver" id="coreSub">v1.0 · ស្តាប់ហើយ…</span>
+                <span class="core-ver" id="coreSub">v1.1 · ស្តាប់ហើយ…</span>
               </span>
             </button>
           </div>
-          <p class="core-caption">J.A.R.V.I.S. AI CORE <span class="mono">v1.0</span></p>
+          <p class="core-caption">J.A.R.V.I.S. AI CORE <span class="mono">v1.1</span></p>
           <div class="eq" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
           </div>
@@ -116,6 +116,7 @@
             <li data-state="thinking">○ THINKING</li>
             <li data-state="planning">○ PLANNING</li>
             <li data-state="executing">○ EXECUTING</li>
+            <li data-state="stopped">○ STOPPED</li>
           </ul>
           <p class="say-hint">Say “Hey Jarvis”, or tap the mic to talk.</p>
 
@@ -263,7 +264,8 @@
   </main>
 
   <div class="tick-ruler" aria-hidden="true"></div>
-  <footer class="foot">JARVIS OS · Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1 · tvercv.com</footer>
+  <footer class="foot">JARVIS OS · Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1 · tvercv.com · build v1.1-fix2</footer>
+  <p class="fine" id="jsError" role="alert"></p>
 </div>
 
 <!-- Closed bar: shown when CLOSE is clicked -->
@@ -287,6 +289,13 @@
   tick(); setInterval(tick, 1000);
 })();
 </script>
-<script src="app.js"></script>
+<script>
+/* Surface JS errors on the page so a live test can see them (no silent failure). */
+window.addEventListener('error', function (e) {
+  var el = document.getElementById('jsError');
+  if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+<script src="app.js?v=v1.1-fix2"></script>
 </body>
 </html>

@@ -201,6 +201,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
 .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 18px; font-family: var(--mono); letter-spacing: .06em; }
 
 /* ---- Closed bar ---- */
+.closed-bar[hidden] { display: none; }
 .closed-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; background: var(--panel); border: 1px solid var(--line-strong); padding: 12px 18px; font-size: 13px; z-index: 50; box-shadow: 0 0 30px rgba(0,0,0,.6); }
 .closed-bar button { border-color: var(--cyan); color: var(--cyan); }
 

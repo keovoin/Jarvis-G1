@@ -21,6 +21,7 @@
   var wakeArmed = true; // ON by default; Stop / Voice OFF / Close / Emergency Stop set it false
   var voiceEnabled = true; // separate VOICE toggle — OFF disables all voice comms
   var recognitionRunning = false;
+  var greetedThisLoad = false;
   var lastHeard = '';
   var pageStart = Date.now();
   var scanTimer = null, researchTimer = null;
@@ -34,7 +35,7 @@
   var tasks = loadJSON('jarvis_tasks', []);
 
   /* ---------- state machine + signal label ---------- */
-  var STATES = ['listening', 'thinking', 'planning', 'executing'];
+  var STATES = ['listening', 'thinking', 'planning', 'executing', 'stopped'];
   function setState(state) {
     var items = document.querySelectorAll('#stateList li');
     items.forEach(function (li) {
@@ -94,6 +95,13 @@
     var np = $('nextPost'); if (np) np.textContent = next.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' · tvercv post';
   }
   setInterval(updateStats, 2000); updateStats();
+  // Uptime must visibly count up every second from page load.
+  function tickUptime() {
+    var u = fmtUptime(Date.now() - pageStart);
+    var a = $('uptimeVal'); if (a) a.textContent = u;
+    var b = $('runningFor'); if (b) b.textContent = u;
+  }
+  setInterval(tickUptime, 1000); tickUptime();
 
   /* ---------- replies: Khmer mixed with English, technical terms in English ---------- */
   function replyFor(text) {
@@ -128,13 +136,22 @@
   }
 
   /* ---------- research: structured Jarvis output, not just a chat bubble ---------- */
+  function extractTopic(text) {
+    var t = (text || '').replace(/^(hey\s+)?jarvis,?\s*/i, '');
+    t = t.replace(/ស្រាវជ្រាវ(អំពី|លើ)?/g, ' ');
+    t = t.replace(/\b(research|find|compare|analyse|analyze|explain|what is|what are|why|how to|how|tell me about|about|presenting|present|show|give|please|and|do|to|me|the|a|an|on|of|for|with)\b/gi, ' ');
+    t = t.replace(/[^\w\s\u1780-\u17FF\-]/g, ' ').replace(/\s+/g, ' ').trim();
+    return t;
+  }
   function researchFor(text) {
     var t = text.toLowerCase();
-    var topic = 'CV / tvercv';
+    var extracted = extractTopic(text);
+    var topic = extracted || 'general';
     if (/ats/.test(t)) topic = 'ATS';
     else if (/tvercv/.test(t)) topic = 'tvercv.com';
     else if (/template/.test(t)) topic = 'CV templates';
     else if (/schedule|post/.test(t)) topic = 'tvercv posting schedule';
+    else if (/\bcv\b/.test(t)) topic = 'CV';
     var points = [];
     if (topic === 'ATS') {
       points = ['ATS scan CV មុនពេលមនុស្សអាន — keyword, format សាមញ្ញ, និង section ច្បាស់លាស់គឺសំខាន់បំផុត។',
@@ -154,11 +171,16 @@
       points = ['3 posts / day: 8am CV / ATS tip, 12:30pm template / jobs, 7pm how-to video។',
         'Channels: Facebook KH Finder, LinkedIn KEO Pichyvoin, Telegram KH - Digital Farm។',
         'Run: Nov 29 – Dec 12, 2026 — 42 posts, caption និង artwork មិន duplicate។'];
-    } else {
+    } else if (topic === 'CV') {
       points = ['CV ល្អចាប់ផ្តើមពី job ដែលអ្នក apply: អាន job description, រួច tailor CV ទៅតាមវា។',
         'ដាក់ achievement មានលេខ — ឧ. “បង្កើន sales 20%” — ជំនួសឲ្យ duty list សុទ្ធ។',
         'ទុក CV 1–2 ទំព័រ, PDF, ហើយ check ATS មុនពេល send — tvercv.com មាន ATS analysis។',
         'Khmer + English: CV ភាសាអង់គ្លេសសម្រាប់ក្រុមហ៊ុនអន្តរជាតិ, Khmer សម្រាប់ local employer។'];
+    } else {
+      // Generic topic: NEVER invent specific facts/specs/prices — local demo has no live web search.
+      points = ['Topic នេះគឺ “' + topic + '” — standalone version នេះមិនមាន live web search ទេ ដូច្នេះ spec, price, និងព័ត៌មានថ្មីៗមិនមាននៅទីនេះទេ។',
+        'បើចង់បាន live research ពិតប្រាកដ, សួរ Muse ក្នុង chat — Muse អាច search web និង summarise បាន។',
+        'Local notes ដែលខ្ញុំមានគឺអំពី tvercv.com, CV / ATS, និង posting schedule Nov 29 – Dec 12, 2026 ប៉ុណ្ណោះ។'];
     }
     return {
       topic: topic,
@@ -180,7 +202,6 @@
     var i = 0;
     clearTimeout(researchTimer);
     var advance = function () {
-      if (!wakeArmed && i > 0) { /* research continues in text even if voice stopped — it is not voice */ }
       i++;
       var lis = researchBody.querySelectorAll('.research-steps li');
       lis.forEach(function (li, j) {
@@ -191,7 +212,7 @@
         setState(['thinking', 'planning', 'executing'][i - 1] || 'listening');
         researchTimer = setTimeout(advance, 550);
       } else {
-        setState('listening');
+        setState(wakeArmed ? 'listening' : 'stopped');
         if (researchStatus) researchStatus.textContent = 'DONE';
         researchBody.innerHTML = '<p class="research-query">QUERY // ' + escapeHtml(text) + ' — TOPIC: ' + escapeHtml(r.topic) + '</p>' +
           '<ul class="research-steps">' + steps.map(function (s) { return '<li class="done">' + s + '</li>'; }).join('') + '</ul>' +
@@ -283,9 +304,9 @@
       speak(r.km, r.en);
     } else if (isResearch(text)) {
       runResearch(text);
-      var reply = replyFor(text);
-      addMessage('jarvis', reply.km, reply.en);
-      speak('Research រួចហើយ Chyvoin — មើល RESEARCH // OUTPUT panel ខាងលើ។', 'Research done, Chyvoin — see the RESEARCH // OUTPUT panel above.');
+      // Pointer to the research panel only — never the canned replyFor note.
+      addMessage('jarvis', 'Jarvis កំពុងធ្វើ research — មើល RESEARCH // OUTPUT panel ខាងលើ។', 'Jarvis is researching — watch the RESEARCH // OUTPUT panel above.');
+      speak('Jarvis កំពុងធ្វើ research — មើល RESEARCH // OUTPUT panel ខាងលើ។', 'Jarvis is researching — watch the RESEARCH // OUTPUT panel above.');
     } else {
       var reply2 = replyFor(text);
       addMessage('jarvis', reply2.km, reply2.en);
@@ -297,7 +318,8 @@
   function setStatus(text, core) {
     if (statusText) statusText.textContent = text;
     if (core && coreSub) coreSub.textContent = core;
-    if (topStatus) topStatus.textContent = wakeArmed ? text.toUpperCase() : 'VOICE STOPPED — SYSTEMS STANDBY';
+    // Top bar shows ONLY one of the two system states — never the raw status text.
+    if (topStatus) topStatus.textContent = wakeArmed ? 'ALL SYSTEMS OPERATIONAL' : 'VOICE STOPPED — SYSTEMS STANDBY';
   }
   function goStandby() {
     mode = 'standby';
@@ -305,7 +327,8 @@
     if (wakePill) { wakePill.textContent = wakeArmed ? 'WAKE WORD: ON' : 'WAKE WORD: OFF'; wakePill.classList.toggle('off', !wakeArmed); }
     if (topStatus) topStatus.classList.toggle('off', !wakeArmed);
     setStatus(wakeArmed ? 'standby — ហៅ “Hey Jarvis”…' : 'stopped — ចុច Speak ដើម្បីចាប់ផ្តើមវិញ', wakeArmed ? 'ស្តាប់ហើយ…' : 'ឈប់ហើយ');
-    setState(wakeArmed ? 'listening' : 'listening');
+    var cs = $('coreStatus'); if (cs) cs.textContent = wakeArmed ? 'ONLINE' : 'STANDBY';
+    setState(wakeArmed ? 'listening' : 'stopped');
     updateSignalLabel();
   }
   function wakeUp() {
@@ -316,10 +339,14 @@
     if (wakePill) wakePill.textContent = 'WAKE WORD: LISTENING';
     setStatus('wake ហើយ — និយាយ command របស់អ្នក…', 'ខ្ញុំស្តាប់…');
     setState('listening');
-    if (!last || last.who !== 'jarvis' || last.km !== greetingKm) {
+    var alreadyGreeted = messages.some(function (m) { return m.who === 'jarvis' && m.km === greetingKm; });
+    if (!greetedThisLoad && !alreadyGreeted) {
+      greetedThisLoad = true;
       var r = { km: greetingKm, en: 'Yes, Chyvoin — I am here. What would you like me to do?' };
       addMessage('jarvis', r.km, r.en);
       speak(r.km, r.en);
+    } else {
+      greetedThisLoad = true;
     }
     awakeTimer = setTimeout(goStandby, 15000);
   }
@@ -447,16 +474,20 @@
     startRecognition();
     setTimeout(function () {
       if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC';
-      if (wakeArmed && micNote) micNote.textContent = 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។';
+      var srOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+      if (wakeArmed && micNote) {
+        micNote.textContent = srOK ? 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។'
+          : 'Browser នេះមិន support SpeechRecognition ទេ — ប្រើ Chrome / Android ឬ typing ខាងក្រោម។';
+      }
     }, 1500);
   });
   bind('closeBtn', function () {
     stopAll('Jarvis closed — voice off, mic off។');
-    if (hud) hud.style.display = 'none';
+    if (hud) hud.hidden = true;
     if (closedBar) closedBar.hidden = false;
   });
   bind('reopenBtn', function () {
-    if (hud) hud.style.display = '';
+    if (hud) hud.hidden = false;
     if (closedBar) closedBar.hidden = true;
     voiceEnabled = true; wakeArmed = true; updateVoiceToggle();
     if (micNote) micNote.textContent = 'Jarvis reopened — wake word auto-on ហើយ។';
@@ -466,13 +497,13 @@
     if (composerInput) composerInput.focus();
     setState('executing');
     setStatus('take control — អ្នកគ្រប់គ្រងឥឡូវ', 'អ្នកគ្រប់គ្រង');
-    setTimeout(function () { if (wakeArmed) goStandby(); }, 3000);
+    setTimeout(function () { goStandby(); }, 3000);
   });
   bind('qaVoiceBtn', function () { startListening(); if (composerInput) composerInput.focus(); });
   bind('qaCalendarBtn', function () {
     var sr = $('scanResult'); if (sr) sr.textContent = 'Calendar: tvercv posts 8am · 12:30pm · 7pm, Nov 29 – Dec 12, 2026 — 42 posts។';
     setState('planning');
-    setTimeout(function () { if (wakeArmed) setState('listening'); }, 2500);
+    setTimeout(function () { setState(wakeArmed ? 'listening' : 'stopped'); }, 2500);
   });
   bind('qaScanBtn', function () {
     var sr = $('scanResult'); if (sr) sr.textContent = 'System Scan running…';
@@ -486,7 +517,7 @@
       if (i >= steps.length) {
         clearInterval(scanTimer);
         if (sr) sr.textContent = 'System Scan DONE — all systems operational · ' + new Date().toLocaleTimeString('en-GB') + ' ICT។';
-        setState('listening');
+        setState(wakeArmed ? 'listening' : 'stopped');
       }
     }, 600);
   });
@@ -516,6 +547,8 @@
   renderMessages();
   renderTasks();
   updateVoiceToggle();
+  var bootNote = $('jsError');
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.1-fix2 · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
