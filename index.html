@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.3.1-layout-fix">
+<link rel="stylesheet" href="style.css?v=v1.3.2-layout-fix2">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -36,8 +36,62 @@
     <a class="tab" href="#panel-tasks">TASKS</a>
   </nav>
 
-  <!-- ============ MAIN GRID: centre first on mobile, left/centre/right on desktop ============ -->
+  <!-- ============ MAIN GRID: DOM order left / centre / right (one grid row on desktop, explicit grid areas); mobile order is centre first via .col order rules ============ -->
   <main class="stage" id="mainStage">
+
+    <!-- ============ LEFT RAIL ============ -->
+    <div class="col col-left">
+      <section class="panel" aria-label="System overview">
+        <div class="panel-head"><h2 class="panel-title">SYSTEM OVERVIEW</h2><span class="panel-meta">LIVE</span></div>
+        <div class="gauge-row">
+          <div class="gauge" id="gauge" role="img" aria-label="System health gauge">
+            <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" class="gauge-track"/>
+              <circle cx="32" cy="32" r="28" class="gauge-arc" id="gaugeArc"/>
+              <text x="32" y="37" class="gauge-num" id="gaugeNum">96%</text>
+            </svg>
+          </div>
+          <dl class="readouts" id="systemStats">
+            <div class="readout"><dt>CPU</dt><dd><span class="bar"><i id="cpuBar" style="width:24%"></i></span><span class="mono" id="cpuVal">24%</span></dd></div>
+            <div class="readout"><dt>MEMORY</dt><dd><span class="bar"><i id="memBar" style="width:41%"></i></span><span class="mono" id="memVal">41%</span></dd></div>
+            <div class="readout"><dt>DISK</dt><dd><span class="bar"><i id="diskBar" style="width:61%"></i></span><span class="mono" id="diskVal">61%</span></dd></div>
+            <div class="readout"><dt>NETWORK</dt><dd><span class="mono" id="netVal">1.2 Mbps</span></dd></div>
+            <div class="readout"><dt>UPTIME</dt><dd><span class="mono" id="uptimeVal">00:00:00</span></dd></div>
+          </dl>
+        </div>
+        <p class="fine">Device readouts — CPU / Memory from this device when the browser exposes them, otherwise slowly varying live values. Not server metrics.</p>
+      </section>
+
+      <section class="panel" aria-label="System channels">
+        <div class="panel-head"><h2 class="panel-title">SYSTEM CHANNELS</h2><span class="panel-meta">6 ONLINE</span></div>
+        <ul class="status-rows">
+          <li><span class="dot ok"></span> tvercv.com <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> Facebook — KH Finder <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> LinkedIn — KEO Pichyvoin <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> Telegram — KH - Digital Farm <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> GitHub — keovoin/Jarvis-G1 <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> SolMarrow <span class="val">Online</span></li>
+        </ul>
+      </section>
+
+      <section class="panel" aria-label="Upcoming schedule">
+        <div class="panel-head"><h2 class="panel-title">UPCOMING SCHEDULE</h2><span class="panel-meta">42 POSTS</span></div>
+        <ul class="sched-rows">
+          <li><span class="mono">08:00</span> tvercv post — CV / ATS tip <span class="val">FB · LI · TG</span></li>
+          <li><span class="mono">12:30</span> tvercv post — Template / Jobs <span class="val">FB · LI · TG</span></li>
+          <li><span class="mono">19:00</span> tvercv video — How-to <span class="val">FB · LI · TG</span></li>
+        </ul>
+        <p class="fine">Next post: <span id="nextPost">—</span> · Run Nov 29 – Dec 12, 2026 · 3 posts / day · Khmer + English</p>
+      </section>
+
+      <section class="panel alert-panel" aria-label="Important alerts">
+        <div class="panel-head"><h2 class="panel-title">IMPORTANT ALERTS</h2><span class="panel-meta">2 ACTIVE</span></div>
+        <ul class="alert-rows">
+          <li><span class="dot warn"></span><span><strong>TikTok still in review</strong> — TikTok posting is manual only until it clears.</span></li>
+          <li><span class="dot warn"></span><span><strong>Nov 28 · 19:00 video</strong> — scheduled to KH Finder, LinkedIn, Telegram.</span></li>
+        </ul>
+      </section>
+    </div>
 
     <!-- ============ CENTRE COLUMN ============ -->
     <div class="col col-centre">
@@ -59,7 +113,7 @@
             <span class="core-inner">
               <span class="core-label">JARVIS</span>
               <span class="core-sub">AI CORE</span>
-              <span class="core-ver" id="coreSub">v1.3.1 · ស្តាប់ហើយ…</span>
+              <span class="core-ver" id="coreSub">v1.3.2 · ស្តាប់ហើយ…</span>
             </span>
           </button>
         </div>
@@ -150,60 +204,6 @@
       </section>
     </div>
 
-    <!-- ============ LEFT RAIL ============ -->
-    <div class="col col-left">
-      <section class="panel" aria-label="System overview">
-        <div class="panel-head"><h2 class="panel-title">SYSTEM OVERVIEW</h2><span class="panel-meta">LIVE</span></div>
-        <div class="gauge-row">
-          <div class="gauge" id="gauge" role="img" aria-label="System health gauge">
-            <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-              <circle cx="32" cy="32" r="28" class="gauge-track"/>
-              <circle cx="32" cy="32" r="28" class="gauge-arc" id="gaugeArc"/>
-              <text x="32" y="37" class="gauge-num" id="gaugeNum">96%</text>
-            </svg>
-          </div>
-          <dl class="readouts" id="systemStats">
-            <div class="readout"><dt>CPU</dt><dd><span class="bar"><i id="cpuBar" style="width:24%"></i></span><span class="mono" id="cpuVal">24%</span></dd></div>
-            <div class="readout"><dt>MEMORY</dt><dd><span class="bar"><i id="memBar" style="width:41%"></i></span><span class="mono" id="memVal">41%</span></dd></div>
-            <div class="readout"><dt>DISK</dt><dd><span class="bar"><i id="diskBar" style="width:61%"></i></span><span class="mono" id="diskVal">61%</span></dd></div>
-            <div class="readout"><dt>NETWORK</dt><dd><span class="mono" id="netVal">1.2 Mbps</span></dd></div>
-            <div class="readout"><dt>UPTIME</dt><dd><span class="mono" id="uptimeVal">00:00:00</span></dd></div>
-          </dl>
-        </div>
-        <p class="fine">Device readouts — CPU / Memory from this device when the browser exposes them, otherwise slowly varying live values. Not server metrics.</p>
-      </section>
-
-      <section class="panel" aria-label="System channels">
-        <div class="panel-head"><h2 class="panel-title">SYSTEM CHANNELS</h2><span class="panel-meta">6 ONLINE</span></div>
-        <ul class="status-rows">
-          <li><span class="dot ok"></span> tvercv.com <span class="val">Online</span></li>
-          <li><span class="dot ok"></span> Facebook — KH Finder <span class="val">Online</span></li>
-          <li><span class="dot ok"></span> LinkedIn — KEO Pichyvoin <span class="val">Online</span></li>
-          <li><span class="dot ok"></span> Telegram — KH - Digital Farm <span class="val">Online</span></li>
-          <li><span class="dot ok"></span> GitHub — keovoin/Jarvis-G1 <span class="val">Online</span></li>
-          <li><span class="dot ok"></span> SolMarrow <span class="val">Online</span></li>
-        </ul>
-      </section>
-
-      <section class="panel" aria-label="Upcoming schedule">
-        <div class="panel-head"><h2 class="panel-title">UPCOMING SCHEDULE</h2><span class="panel-meta">42 POSTS</span></div>
-        <ul class="sched-rows">
-          <li><span class="mono">08:00</span> tvercv post — CV / ATS tip <span class="val">FB · LI · TG</span></li>
-          <li><span class="mono">12:30</span> tvercv post — Template / Jobs <span class="val">FB · LI · TG</span></li>
-          <li><span class="mono">19:00</span> tvercv video — How-to <span class="val">FB · LI · TG</span></li>
-        </ul>
-        <p class="fine">Next post: <span id="nextPost">—</span> · Run Nov 29 – Dec 12, 2026 · 3 posts / day · Khmer + English</p>
-      </section>
-
-      <section class="panel alert-panel" aria-label="Important alerts">
-        <div class="panel-head"><h2 class="panel-title">IMPORTANT ALERTS</h2><span class="panel-meta">2 ACTIVE</span></div>
-        <ul class="alert-rows">
-          <li><span class="dot warn"></span><span><strong>TikTok still in review</strong> — TikTok posting is manual only until it clears.</span></li>
-          <li><span class="dot warn"></span><span><strong>Nov 28 · 19:00 video</strong> — scheduled to KH Finder, LinkedIn, Telegram.</span></li>
-        </ul>
-      </section>
-    </div>
-
     <!-- ============ RIGHT RAIL ============ -->
     <div class="col col-right">
       <section class="panel" aria-label="Quick actions">
@@ -267,7 +267,7 @@
     <span>LOCAL STORAGE — MEMORY <span id="msgCount">0</span> ENTRIES</span>
     <span>SESSION UPTIME — <span id="footUptime">00:00:00</span></span>
   </footer>
-  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.1-layout-fix</p>
+  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.2-layout-fix2</p>
   <p class="fine" id="jsError" role="alert"></p>
 </div>
 
@@ -319,6 +319,6 @@ window.addEventListener('error', function (e) {
   if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
 });
 </script>
-<script src="app.js?v=v1.3.1-layout-fix"></script>
+<script src="app.js?v=v1.3.2-layout-fix2"></script>
 </body>
 </html>

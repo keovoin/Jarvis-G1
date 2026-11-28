@@ -873,7 +873,7 @@
   renderTasks();
   updateVoiceToggle();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.1-layout-fix · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.2-layout-fix2 · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
