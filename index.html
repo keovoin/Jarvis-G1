@@ -7,8 +7,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.3.5-lorvath">
-<link rel="stylesheet" href="mobile.css?v=v1.3.5-lorvath">
+<link rel="stylesheet" href="style.css?v=v1.3.6-voice-reply">
+<link rel="stylesheet" href="mobile.css?v=v1.3.6-voice-reply">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -115,7 +115,7 @@
             <span class="core-inner">
               <span class="core-label">JARVIS</span>
               <span class="core-sub">AI CORE</span>
-              <span class="core-ver" id="coreSub">v1.3.5-lorvath · ស្តាប់ហើយ…</span>
+              <span class="core-ver" id="coreSub">v1.3.6-voice-reply · ស្តាប់ហើយ…</span>
             </span>
           </button>
         </div>
@@ -157,7 +157,7 @@
         <p class="fine">Mic ត្រូវការ permission — ចុច ALLOW MIC ម្តង។ VOICE: ON = mic + wake word ដើរ · STOP = បិទទាំងស្រុង។</p>
         <div class="mic-meter" aria-label="Microphone level"><i id="micLevel"></i></div>
         <p class="mic-level-label" id="micLevelLabel">mic off — click ALLOW MIC</p>
-        <p class="voice-diag" id="voiceDiag">MIC: — · RECOGNITION: — · HEARD: — · SPOKEN: —</p>
+        <p class="voice-diag" id="voiceDiag">MIC: — · RECOGNITION: — · HEARD: — · SPOKEN: — · SPEECH: idle</p>
         <div class="wake-row">
           <span class="wake-label">WAKE WORD</span>
           <button type="button" class="wake-toggle" id="wakeToggle" role="switch" aria-checked="true" aria-label="Wake word"><span class="knob"></span></button>
@@ -367,7 +367,7 @@
     <span>LOCAL STORAGE — MEMORY <span id="msgCount">0</span> ENTRIES</span>
     <span>SESSION UPTIME — <span id="footUptime">00:00:00</span></span>
   </footer>
-  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.5-lorvath</p>
+  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.6-voice-reply</p>
   <p class="fine" id="jsError" role="alert"></p>
 </div>
 
@@ -419,8 +419,8 @@ window.addEventListener('error', function (e) {
   if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
 });
 </script>
-<script src="app.js?v=v1.3.5-lorvath"></script>
-<script src="lorvath-panel.js?v=v1.3.5-lorvath"></script>
-<script src="mobile.js?v=v1.3.5-lorvath"></script>
+<script src="app.js?v=v1.3.6-voice-reply"></script>
+<script src="lorvath-panel.js?v=v1.3.6-voice-reply"></script>
+<script src="mobile.js?v=v1.3.6-voice-reply"></script>
 </body>
 </html>

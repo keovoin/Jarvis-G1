@@ -34,12 +34,39 @@
   var lastListenRequest = 0; // ms — guards the 1500ms standby reset in startRecognition
   var COMPOSER_PLACEHOLDER = composerInput ? composerInput.placeholder : '';
   /* VOICE DIAGNOSTIC: mic permission, recognition state, last heard/spoken — visible in the panel. */
-  var diagMic = '—', diagRec = '—', diagHeard = '', diagSpoken = '';
+  var diagMic = '—', diagRec = '—', diagHeard = '', diagSpoken = '', diagSpeech = 'idle';
+  var speakTimer = null, speechPrimed = false;
   function updateVoiceDiag() {
     var el = $('voiceDiag'); if (!el) return;
     el.textContent = 'MIC: ' + diagMic + ' · RECOGNITION: ' + diagRec +
       ' · HEARD: ' + (diagHeard ? '“' + diagHeard.slice(0, 40) + '”' : '—') +
-      ' · SPOKEN: ' + (diagSpoken ? '“' + diagSpoken.slice(0, 40) + '”' : '—');
+      ' · SPOKEN: ' + (diagSpoken ? '“' + diagSpoken.slice(0, 40) + '”' : '—') +
+      ' · SPEECH: ' + diagSpeech;
+  }
+  /* Speech-synthesis state, read live — the diagnostic must show whether the
+     reply is actually being spoken, not just queued. */
+  function speechStateText() {
+    try {
+      var s = window.speechSynthesis; if (!s) return 'unavailable';
+      if (s.speaking) return s.paused ? 'paused' : 'speaking';
+      return s.pending ? 'pending' : 'idle';
+    } catch (e) { return 'unknown'; }
+  }
+  /* User-gesture unlock: Chrome's autoplay policy can leave speechSynthesis
+     paused when started from a recognition event (not a gesture). Calling this
+     from a real click (ALLOW MIC / Speak / Voice Command / core) primes it:
+     resume() + a volume-0 utterance so the first real reply is heard. */
+  function primeSpeech() {
+    try {
+      var s = window.speechSynthesis; if (!s) return;
+      s.resume();
+      if (!speechPrimed) {
+        speechPrimed = true;
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        s.speak(u);
+      }
+    } catch (e) {}
   }
 
   /* ---------- storage ---------- */
@@ -384,20 +411,53 @@
   function refreshVoices() { try { cachedVoices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || []; } catch (e) { cachedVoices = []; } }
   if ('speechSynthesis' in window) { try { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {} }
   function speak(km, en) {
-    if (!voiceEnabled || voiceMode.value === 'off' || !('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      var voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
-      var wantKm = voiceMode.value !== 'en';
-      var voice = null;
-      if (wantKm) voice = voices.find(function (v) { return /^km/i.test(v.lang); });
-      if (!voice) voice = voices.find(function (v) { return /^en/i.test(v.lang); });
-      var text = (wantKm && voice && /^km/i.test(voice.lang)) ? km : (en || km);
-      var u = new SpeechSynthesisUtterance(text);
-      if (voice) { u.voice = voice; u.lang = voice.lang; }
-      diagSpoken = text; updateVoiceDiag();
-      window.speechSynthesis.speak(u);
-    } catch (e) {}
+    /* v1.3.6-voice-reply: the old speak() called cancel() then speak() in the
+       same task — Chrome drops the utterance after cancel() — and never called
+       resume(), never checked paused/pending/speaking, never reported failure.
+       Text replies appeared while NOTHING was heard. Fixed below: resume
+       first, 80ms delay after cancel(), onend/onerror reported in the
+       diagnostic, paused → resume + one retry. */
+    if (!('speechSynthesis' in window)) { diagSpeech = 'unavailable'; diagSpoken = '(no speechSynthesis)'; updateVoiceDiag(); return; }
+    if (!voiceEnabled || voiceMode.value === 'off') {
+      diagSpeech = voiceEnabled ? 'VOICE REPLY off' : 'voice off';
+      diagSpoken = '(VOICE REPLY off — not spoken)'; updateVoiceDiag(); return;
+    }
+    try { window.speechSynthesis.resume(); } catch (e) {}
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    clearTimeout(speakTimer);
+    var voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
+    var wantKm = voiceMode.value !== 'en';
+    var voice = null;
+    if (wantKm) voice = voices.find(function (v) { return /^km/i.test(v.lang); });
+    if (!voice) voice = voices.find(function (v) { return /^en/i.test(v.lang); });
+    var text = (wantKm && voice && /^km/i.test(voice.lang)) ? km : (en || km);
+    diagSpoken = text; diagSpeech = 'queued'; updateVoiceDiag();
+    speakTimer = setTimeout(function () {
+      try {
+        var u = new SpeechSynthesisUtterance(text);
+        if (voice) { u.voice = voice; u.lang = voice.lang; }
+        u.onstart = function () { u.__started = true; diagSpeech = 'speaking'; updateVoiceDiag(); };
+        u.onend = function () { diagSpeech = 'idle'; updateVoiceDiag(); };
+        u.onerror = function (ev) { diagSpeech = 'error: ' + ((ev && ev.error) || 'unknown'); updateVoiceDiag(); };
+        window.speechSynthesis.speak(u);
+        diagSpeech = speechStateText(); updateVoiceDiag();
+        // Chrome can leave the synth paused after speak() from a non-gesture
+        // context, or drop the utterance entirely: resume + retry once.
+        // Retry ONLY if the utterance never started (__started) — a finished
+        // short utterance must never be spoken twice.
+        setTimeout(function () {
+          try {
+            var s = window.speechSynthesis; if (!s) return;
+            if (s.paused) { s.resume(); diagSpeech = 'resumed (was paused)'; updateVoiceDiag(); }
+            if (!u.__started && !s.speaking && !s.pending && !u.__retried) {
+              u.__retried = true;
+              s.speak(u);
+              diagSpeech = 'retry'; updateVoiceDiag();
+            }
+          } catch (e) {}
+        }, 300);
+      } catch (e) { diagSpeech = 'error: speak threw'; updateVoiceDiag(); }
+    }, 80);
   }
 
   function handleCommand(text) {
@@ -466,7 +526,12 @@
       addMessage('jarvis', r.km, r.en);
       speak(r.km, r.en);
     } else {
+      /* v1.3.6-voice-reply: the old code spoke ONLY once per page load — every
+         later "Hey Jarvis" woke silently, so the user heard "he listens but
+         never answers back". Now EVERY wake gets a short spoken ack; the full
+         greeting stays first-time-only. */
       greetedThisLoad = true;
+      speak('បាទ Chyvoin — ខ្ញុំស្តាប់ហើយ', 'Yes, Chyvoin — I am listening');
     }
     awakeTimer = setTimeout(goStandby, 15000);
   }
@@ -476,6 +541,8 @@
     // Disarm FIRST, before any async callback can restart anything.
     wakeArmed = false;
     voiceEnabled = false;
+    clearTimeout(speakTimer); // a delayed speak() must never fire after Stop
+    diagSpeech = 'idle'; updateVoiceDiag();
     stopMicLevel(); // release the mic stream + level meter
     presentSavedVoice = null; // a stop must never restore voice via a later presentation close
     if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC';
@@ -537,6 +604,7 @@
     wakeArmed = true;
     voiceEnabled = true;
     updateVoiceToggle();
+    primeSpeech(); // user gesture — unlock speechSynthesis so replies are heard
     announceListening();
     if (mode === 'standby') wakeUp();
     // Always restart recognition, in BOTH branches: after a completed command
@@ -660,6 +728,24 @@
           wakeUp();
           if (composerInput) composerInput.value = '';
           if (after) handleCommand(after);
+        } else if (finalText.trim()) {
+          /* v1.3.6-voice-reply: the old code silently ignored ANY final speech
+             without a wake word — no message, no sound, no action ("he listens
+             but never answers"). Never stay silent: answer once per utterance
+             with a short chat line AND a spoken prompt. Skip while Jarvis is
+             itself speaking, so his own voice cannot echo-loop this reply. */
+          var synthSpeaking = false;
+          try { synthSpeaking = !!(window.speechSynthesis && window.speechSynthesis.speaking); } catch (e) {}
+          if (!synthSpeaking) {
+            var heardFinal = finalText.trim();
+            var noWake = {
+              km: 'ខ្ញុំឮ “' + heardFinal + '” — ហៅ “Hey Jarvis” សិន, រួចនិយាយ command របស់អ្នក។',
+              en: 'I heard “' + heardFinal + '” — say “Hey Jarvis” first, then your command.'
+            };
+            addMessage('jarvis', noWake.km, noWake.en);
+            speak(noWake.km, noWake.en);
+            if (composerInput) composerInput.value = '';
+          }
         }
       } else if (finalText.trim()) {
         if (composerInput) composerInput.value = '';
@@ -1000,6 +1086,7 @@
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         micStream = stream;
         micGrantedEver = true; saveJSON('jarvis_mic_granted', true);
+        primeSpeech(); // user gesture — unlock speechSynthesis so replies are heard
         startMicLevel(stream);
         diagMic = 'granted'; updateVoiceDiag();
         if (allowMicBtn) allowMicBtn.textContent = '🎤 MIC READY ✓';
@@ -1238,8 +1325,8 @@
   })();
   var bootNote = $('jsError');
   if (bootNote && !bootNote.textContent) bootNote.textContent = bootProblems.length
-    ? 'BOOT OK · build v1.3.5-lorvath · WARNING unbound: ' + bootProblems.join(', ')
-    : 'BOOT OK · build v1.3.5-lorvath · no JS errors · all buttons bound';
+    ? 'BOOT OK · build v1.3.6-voice-reply · WARNING unbound: ' + bootProblems.join(', ')
+    : 'BOOT OK · build v1.3.6-voice-reply · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
