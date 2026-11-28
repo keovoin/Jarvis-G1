@@ -38,11 +38,16 @@
   var STATES = ['listening', 'thinking', 'planning', 'executing', 'stopped'];
   function setState(state) {
     var items = document.querySelectorAll('#stateList li');
-    items.forEach(function (li) {
+    var order = ['listening', 'thinking', 'planning', 'executing', 'stopped'];
+    var activeIdx = order.indexOf(state);
+    items.forEach(function (li, j) {
       var s = li.getAttribute('data-state');
+      var idx = order.indexOf(s);
       li.classList.toggle('active', s === state);
-      li.textContent = (s === state ? '◉ ' : '○ ') + s.toUpperCase();
+      li.classList.toggle('done', idx !== -1 && activeIdx !== -1 && idx < activeIdx);
+      li.textContent = s.toUpperCase();
     });
+    var coreBtn = $('coreBtn'); if (coreBtn) coreBtn.setAttribute('data-state', state);
     updateSignalLabel();
   }
   function updateSignalLabel() {
@@ -86,7 +91,7 @@
     set('runningFor', fmtUptime(Date.now() - pageStart));
     var health = Math.round(100 - (cpu + mem) / 8);
     set('gaugeNum', health + '%');
-    var arc = $('gaugeArc'); if (arc) arc.style.strokeDashoffset = String(326.7 * (1 - health / 100));
+    var arc = $('gaugeArc'); if (arc) arc.style.strokeDashoffset = String(175.9 * (1 - health / 100));
     set('msgCount', String(messages.length));
     // Next tvercv post slot
     var now = new Date(), slots = [8, 12.5, 19], next = null;
@@ -100,6 +105,7 @@
     var u = fmtUptime(Date.now() - pageStart);
     var a = $('uptimeVal'); if (a) a.textContent = u;
     var b = $('runningFor'); if (b) b.textContent = u;
+    var f = $('footUptime'); if (f) f.textContent = u;
   }
   setInterval(tickUptime, 1000); tickUptime();
 
@@ -152,47 +158,73 @@
     else if (/template/.test(t)) topic = 'CV templates';
     else if (/schedule|post/.test(t)) topic = 'tvercv posting schedule';
     else if (/\bcv\b/.test(t)) topic = 'CV';
-    var points = [];
+    var points = [], pointsEn = [];
     if (topic === 'ATS') {
       points = ['ATS scan CV មុនពេលមនុស្សអាន — keyword, format សាមញ្ញ, និង section ច្បាស់លាស់គឺសំខាន់បំផុត។',
         'ប្រើ job title និង skill ពី job description ដាក់ក្នុង CV ដោយត្រង់ៗ — កុំប្រើ table / graphic ស្មុគស្មាញ។',
         'tvercv.com មាន ATS analysis: វា scan CV របស់អ្នក ហើយប្រាប់ score និងអ្វីត្រូវកែ។',
         'CV ល្អបំផុតគឺ 1–2 ទំព័រ, PDF, font ច្បាស់, contact នៅខាងលើ។'];
+      pointsEn = ['ATS scans a CV before any human reads it — keywords, a simple format and clear sections matter most.',
+        'Put the job title and skills from the job description into your CV directly — avoid complex tables and graphics.',
+        'tvercv.com has ATS analysis: it scans your CV and tells you the score and what to fix.',
+        'The best CV is 1–2 pages, PDF, clear font, contact details at the top.'];
     } else if (topic === 'tvercv.com') {
       points = ['tvercv.com (KHCV) គឺ CV Builder សម្រាប់ Cambodia: free + Pro, English និង Khmer, PDF download, public profile URL។',
         'មាន template សម្រាប់ local industries, ATS analysis, jobs / gigs board, KHQR checkout។',
         'Post schedule ឥឡូវ: 3 posts / day — 8am, 12:30pm, 7pm — ទៅ Facebook KH Finder, LinkedIn, Telegram, Nov 29 – Dec 12, 2026។',
         'TikTok នៅតែ in review — post TikTok ដោយដៃរហូតដល់វា clear។'];
+      pointsEn = ['tvercv.com (KHCV) is a CV builder for Cambodia: free + Pro, English and Khmer, PDF download, public profile URL.',
+        'It has templates for local industries, ATS analysis, a jobs / gigs board, and KHQR checkout.',
+        'Posting schedule now: 3 posts a day — 8am, 12:30pm, 7pm — to Facebook KH Finder, LinkedIn and Telegram, Nov 29 – Dec 12, 2026.',
+        'TikTok is still in review — post to TikTok manually until it clears.'];
     } else if (topic === 'CV templates') {
       points = ['Template ល្អត្រូវមាន: header, summary ខ្លី, experience, education, skills — តាមលំដាប់ដែល employer ស្គាល់។',
         'Fresh Graduate template: លេចធ្លោលើ education, project, និង skill — មិនមែន experience ដែលមិនទាន់មាន។',
         'កុំប្រើ design ដែល ATS អានមិនបាន: ប្រើ font ស្តង់ដារ, កុំដាក់ text ក្នុងរូប។'];
+      pointsEn = ['A good template has: header, short summary, experience, education, skills — in the order employers expect.',
+        'Fresh Graduate template: highlight education, projects and skills — not experience you do not have yet.',
+        'Do not use designs ATS cannot read: use a standard font, never put text inside an image.'];
     } else if (topic === 'tvercv posting schedule') {
       points = ['3 posts / day: 8am CV / ATS tip, 12:30pm template / jobs, 7pm how-to video។',
         'Channels: Facebook KH Finder, LinkedIn KEO Pichyvoin, Telegram KH - Digital Farm។',
         'Run: Nov 29 – Dec 12, 2026 — 42 posts, caption និង artwork មិន duplicate។'];
+      pointsEn = ['3 posts a day: 8am CV / ATS tip, 12:30pm template / jobs, 7pm how-to video.',
+        'Channels: Facebook KH Finder, LinkedIn KEO Pichyvoin, Telegram KH - Digital Farm.',
+        'Run: Nov 29 – Dec 12, 2026 — 42 posts, captions and artwork never duplicated.'];
     } else if (topic === 'CV') {
       points = ['CV ល្អចាប់ផ្តើមពី job ដែលអ្នក apply: អាន job description, រួច tailor CV ទៅតាមវា។',
         'ដាក់ achievement មានលេខ — ឧ. “បង្កើន sales 20%” — ជំនួសឲ្យ duty list សុទ្ធ។',
         'ទុក CV 1–2 ទំព័រ, PDF, ហើយ check ATS មុនពេល send — tvercv.com មាន ATS analysis។',
         'Khmer + English: CV ភាសាអង់គ្លេសសម្រាប់ក្រុមហ៊ុនអន្តរជាតិ, Khmer សម្រាប់ local employer។'];
+      pointsEn = ['A good CV starts from the job you apply for: read the job description, then tailor your CV to it.',
+        'Put achievements with numbers — e.g. "increased sales 20%" — instead of a pure duty list.',
+        'Keep your CV 1–2 pages, PDF, and check ATS before sending — tvercv.com has ATS analysis.',
+        'Khmer + English: an English CV for international companies, Khmer for local employers.'];
     } else {
       // Generic topic: NEVER invent specific facts/specs/prices — local demo has no live web search.
       points = ['Topic នេះគឺ “' + topic + '” — standalone version នេះមិនមាន live web search ទេ ដូច្នេះ spec, price, និងព័ត៌មានថ្មីៗមិនមាននៅទីនេះទេ។',
         'បើចង់បាន live research ពិតប្រាកដ, សួរ Muse ក្នុង chat — Muse អាច search web និង summarise បាន។',
         'Local notes ដែលខ្ញុំមានគឺអំពី tvercv.com, CV / ATS, និង posting schedule Nov 29 – Dec 12, 2026 ប៉ុណ្ណោះ។'];
+      pointsEn = ['This topic is "' + topic + '" — this standalone version has no live web search, so specs, prices and fresh news are not here.',
+        'For real live research, ask Muse in chat — Muse can search the web and summarise.',
+        'The local notes I have cover tvercv.com, CV / ATS, and the Nov 29 – Dec 12, 2026 posting schedule only.'];
     }
     return {
       topic: topic,
       summary: 'Chyvoin, នេះគឺ research សង្ខេបអំពី ' + topic + ' — យកពី local notes និង tvercv.com។ ក្នុង standalone version នេះ ខ្ញុំមិនមាន live web search ទេ, full live research ធ្វើក្នុង Muse panel / chat ជាមួយ Muse។',
+      summaryEn: 'Chyvoin, this is a short research summary about ' + topic + ' — from local notes and tvercv.com. This standalone version has no live web search; full live research runs in the Muse panel / chat with Muse.',
       points: points,
+      pointsEn: pointsEn,
       sources: ['tvercv.com — KHCV / CV Builder for Cambodia', 'keovoin/Jarvis-G1 — standalone Jarvis notes (GitHub)', 'Local notes — tvercv posting schedule Nov 29 – Dec 12, 2026'],
-      next: ['បើចង់បាន research បន្ថែមពី live web, សួរ Muse ក្នុង chat — Muse អាច search និង summarise បាន។', 'បើចង់ឲ្យ Jarvis post លទ្ធផលនេះទៅ Facebook, ប្រាប់ Muse ថា “post this research”។']
+      next: ['បើចង់បាន research បន្ថែមពី live web, សួរ Muse ក្នុង chat — Muse អាច search និង summarise បាន។', 'បើចង់ឲ្យ Jarvis post លទ្ធផលនេះទៅ Facebook, ប្រាប់ Muse ថា “post this research”។'],
+      nextEn: ['For more research from the live web, ask Muse in chat — Muse can search and summarise.', 'If you want Jarvis to post this result to Facebook, tell Muse "post this research".']
     };
   }
+  var lastResearch = null, lastResearchQuery = '';
   function runResearch(text) {
     if (!researchBody) return;
     var r = researchFor(text);
+    lastResearch = r; lastResearchQuery = text;
     researchStatus.textContent = 'LISTENING';
     setState('listening');
     var steps = ['LISTENING', 'THINKING', 'PLANNING', 'EXECUTING', 'DONE'];
@@ -216,10 +248,15 @@
         if (researchStatus) researchStatus.textContent = 'DONE';
         researchBody.innerHTML = '<p class="research-query">QUERY // ' + escapeHtml(text) + ' — TOPIC: ' + escapeHtml(r.topic) + '</p>' +
           '<ul class="research-steps">' + steps.map(function (s) { return '<li class="done">' + s + '</li>'; }).join('') + '</ul>' +
-          '<h3>SUMMARY</h3><p>' + escapeHtml(r.summary) + '</p>' +
-          '<h3>KEY POINTS</h3><ul>' + r.points.map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>' +
+          '<h2 class="brief-title">' + escapeHtml(r.topic) + ' · Briefing</h2>' +
+          '<h3>SUMMARY</h3><p class="km">' + escapeHtml(r.summary) + '</p><p class="en">' + escapeHtml(r.summaryEn) + '</p>' +
+          '<h3>KEY POINTS</h3><ul class="points">' + r.points.map(function (p, k) {
+            return '<li><span class="km">' + escapeHtml(p) + '</span>' + (r.pointsEn[k] ? '<span class="en">' + escapeHtml(r.pointsEn[k]) + '</span>' : '') + '</li>';
+          }).join('') + '</ul>' +
           '<h3>SOURCES</h3><ul>' + r.sources.map(function (s) { return '<li class="src">' + escapeHtml(s) + '</li>'; }).join('') + '</ul>' +
-          '<h3>NEXT STEPS</h3><ul>' + r.next.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>' +
+          '<h3>NEXT STEPS</h3><ol class="steps">' + r.next.map(function (n, k) {
+            return '<li><span class="km">' + escapeHtml(n) + '</span>' + (r.nextEn[k] ? '<span class="en">' + escapeHtml(r.nextEn[k]) + '</span>' : '') + '</li>';
+          }).join('') + '</ol>' +
           '<p class="fine">Local demo — full live research runs in the Muse panel / chat with Muse.</p>';
       }
     };
@@ -255,16 +292,18 @@
     taskList.innerHTML = '';
     var active = tasks.filter(function (x) { return !x.done; }).length;
     if (taskCounter) taskCounter.textContent = active + ' TASK ACTIVE';
+    var done = tasks.length - active;
+    var bar = $('taskProgressBar'); if (bar) bar.style.width = (tasks.length ? Math.round(done / tasks.length * 100) : 0) + '%';
     if (!tasks.length) {
       var li0 = document.createElement('li'); li0.textContent = 'No tasks yet — say “Jarvis, ចាំថា…”'; taskList.appendChild(li0); return;
     }
     tasks.forEach(function (task, i) {
       var li = document.createElement('li');
       if (task.done) li.className = 'done';
-      var check = document.createElement('button'); check.type = 'button'; check.textContent = task.done ? '↩' : '✓';
+      var check = document.createElement('button'); check.type = 'button'; check.className = 'check'; check.textContent = task.done ? '↩' : '✓';
       check.onclick = function () { tasks[i].done = !tasks[i].done; saveJSON('jarvis_tasks', tasks); renderTasks(); };
       var span = document.createElement('span'); span.textContent = task.text;
-      var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕';
+      var del = document.createElement('button'); del.type = 'button'; del.className = 'del'; del.textContent = '✕';
       del.onclick = function () { tasks.splice(i, 1); saveJSON('jarvis_tasks', tasks); renderTasks(); };
       li.appendChild(check); li.appendChild(span); li.appendChild(del);
       taskList.appendChild(li);
@@ -324,6 +363,7 @@
   function setStatus(text, core) {
     if (statusText) statusText.textContent = text;
     if (core && coreSub) coreSub.textContent = core;
+    var kh = $('statusKhmer'); if (kh && core) kh.textContent = core;
     // Top bar shows ONLY one of the two system states — never the raw status text.
     if (topStatus) topStatus.textContent = wakeArmed ? 'ALL SYSTEMS OPERATIONAL' : 'VOICE STOPPED — SYSTEMS STANDBY';
   }
@@ -332,6 +372,8 @@
     clearTimeout(awakeTimer);
     if (wakePill) { wakePill.textContent = wakeArmed ? 'WAKE WORD: ON' : 'WAKE WORD: OFF'; wakePill.classList.toggle('off', !wakeArmed); }
     if (topStatus) topStatus.classList.toggle('off', !wakeArmed);
+    if (statusText) statusText.classList.toggle('amber', !wakeArmed);
+    updateWakeToggle();
     setStatus(wakeArmed ? 'standby — ហៅ “Hey Jarvis”…' : 'stopped — ចុច Speak ដើម្បីចាប់ផ្តើមវិញ', wakeArmed ? 'ស្តាប់ហើយ…' : 'ឈប់ហើយ');
     var cs = $('coreStatus'); if (cs) cs.textContent = wakeArmed ? 'ONLINE' : 'STANDBY';
     setState(wakeArmed ? 'listening' : 'stopped');
@@ -376,11 +418,26 @@
     if (!voiceToggleBtn) return;
     voiceToggleBtn.textContent = voiceEnabled ? '🔊 VOICE: ON' : '🔇 VOICE: OFF';
     voiceToggleBtn.className = voiceEnabled ? 'voice-on' : 'voice-off';
+    updateMicVoice();
+    updateWakeToggle();
+  }
+  /* AI VOICE panel header: MIC: BLOCKED/READY · VOICE: ON/OFF. */
+  function updateMicVoice() {
+    var el = $('micVoiceState'); if (!el) return;
+    var srOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+    var mic = srOK ? 'READY' : 'BLOCKED';
+    el.textContent = 'MIC: ' + mic + ' · VOICE: ' + (voiceEnabled ? 'ON' : 'OFF');
+  }
+  /* WAKE WORD 56x32 toggle in the AI VOICE panel. */
+  function updateWakeToggle() {
+    var t = $('wakeToggle'); if (t) t.setAttribute('aria-checked', wakeArmed ? 'true' : 'false');
+    var ws = $('wakeState'); if (ws) ws.textContent = wakeArmed ? 'ON' : 'OFF';
   }
   function startListening() {
     wakeArmed = true;
     voiceEnabled = true;
     updateVoiceToggle();
+    if (micNote) micNote.classList.remove('blocked');
     if (wakePill) wakePill.textContent = 'WAKE WORD: ON';
     if (micNote) micNote.textContent = 'Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, ចុច ALLOW MIC ខាងក្រោម។';
     if (mode === 'standby') wakeUp(); else startRecognition();
@@ -425,7 +482,8 @@
       if (!wakeArmed || !voiceEnabled) return; // stopped — do not overwrite the stopped status
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setStatus('starting listener… — ចុច ALLOW MIC', 'tap ALLOW MIC');
-        if (micNote) micNote.textContent = 'Mic ត្រូវការ permission — ចុច ALLOW MIC ខាងក្រោម។';
+        if (micNote) { micNote.textContent = 'Mic ត្រូវការ permission — ចុច ALLOW MIC ខាងក្រោម។'; micNote.classList.add('blocked'); }
+        updateMicVoice();
         if (allowMicBtn) allowMicBtn.style.display = '';
       } else if (event.error === 'no-speech' || event.error === 'aborted') {
         // ignore, restart below
@@ -766,6 +824,20 @@
       }
     }, 600);
   });
+  bind('qaPresentBtn', function () { handleCommand('Jarvis, research VR and present it to me'); });
+  bind('presentBtn', function () {
+    if (!lastResearch) return;
+    openPresentation(buildSlides(lastResearchQuery, lastResearch), lastResearch.topic);
+  });
+  bind('wakeToggle', function () {
+    if (wakeArmed) {
+      stopAll('Wake word OFF — ចុច WAKE WORD ដើម្បីបើកវិញ។');
+    } else {
+      voiceEnabled = true; wakeArmed = true; updateVoiceToggle();
+      if (micNote) micNote.textContent = 'Wake word ON — ហៅ “Hey Jarvis” បានហើយ។';
+      goStandby(); startRecognition();
+    }
+  });
   bind('needOkBtn', function () { var el = document.querySelector('.need'); if (el) el.textContent = 'Noted — TikTok manual posting, approved។'; });
   bind('needLaterBtn', function () { var el = document.querySelector('.need'); if (el) el.textContent = 'Later — នឹងរំលឹកអ្នកម្ដងទៀត។'; });
   // Tabs: visual only — switch active tab, show a short status note.
@@ -793,7 +865,7 @@
   renderTasks();
   updateVoiceToggle();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.2-present · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3-muse-look · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
