@@ -6,91 +6,133 @@
 <title>Jarvis — Khmer Voice Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="hud" id="hud">
   <header class="topbar">
     <div class="brand"><span class="brand-dot"></span> J.A.R.V.I.S.</div>
-    <div class="top-status" id="topStatus">SYSTEMS READY</div>
+    <div class="top-meta">
+      <span class="top-clock" id="clock">--:--:--</span>
+      <span class="top-status" id="topStatus">SYSTEMS READY</span>
+    </div>
   </header>
+  <div class="tick-ruler" aria-hidden="true"></div>
 
   <main class="stage">
-    <!-- Animated reactor core -->
-    <section class="core-wrap" aria-label="Jarvis core">
-      <div class="ring ring-1"></div>
-      <div class="ring ring-2"></div>
-      <div class="ring ring-3"></div>
-      <div class="ripple ripple-1"></div>
-      <div class="ripple ripple-2"></div>
-      <div class="ripple ripple-3"></div>
-      <div class="orbit orbit-1"><span class="sat"></span></div>
-      <div class="orbit orbit-2"><span class="sat sat-2"></span></div>
-      <div class="sweep"></div>
-      <button class="core" id="coreBtn" type="button" aria-label="Talk to Jarvis">
-        <span class="core-inner">
-          <span class="core-label">JARVIS</span>
-          <span class="core-sub" id="coreSub">ស្តាប់ហើយ…</span>
-        </span>
-      </button>
-      <div class="scanline"></div>
-    </section>
+    <div class="grid">
+      <!-- Left: status / readouts -->
+      <aside class="panel status-panel" aria-label="Status">
+        <h2 class="panel-title"><span>01</span> SYS // STATUS</h2>
+        <dl class="readouts">
+          <div class="readout">
+            <dt>WAKE WORD</dt>
+            <dd><span class="status-pill" id="wakePill">WAKE WORD: ON</span></dd>
+          </div>
+          <div class="readout">
+            <dt>STATE</dt>
+            <dd class="status-text" id="statusText">starting listener…</dd>
+          </div>
+          <div class="readout">
+            <dt>MIC</dt>
+            <dd class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, tap លើ panel ម្តង រួចចុច Allow mic។</dd>
+          </div>
+          <div class="readout">
+            <dt>LOCAL TIME</dt>
+            <dd class="mono" id="clockReadout">--:--:--</dd>
+          </div>
+        </dl>
+        <div class="meter" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="meter-label">SIGNAL // LISTENING</p>
+      </aside>
 
-    <div class="status-line">
-      <span class="status-pill" id="wakePill">WAKE WORD: ON</span>
-      <span class="status-text" id="statusText">starting listener…</span>
+      <!-- Centre: radial instrument -->
+      <section class="panel core-panel" aria-label="Jarvis core">
+        <h2 class="panel-title"><span>02</span> CORE // INTERFACE</h2>
+        <div class="core-wrap">
+          <div class="ring ring-1" aria-hidden="true"></div>
+          <div class="ring ring-2" aria-hidden="true"></div>
+          <div class="ring ring-3" aria-hidden="true"></div>
+          <div class="tick-ring" aria-hidden="true"></div>
+          <button class="core" id="coreBtn" type="button" aria-label="Talk to Jarvis">
+            <span class="core-inner">
+              <span class="core-label">JARVIS</span>
+              <span class="core-sub" id="coreSub">ស្តាប់ហើយ…</span>
+            </span>
+          </button>
+        </div>
+        <div class="eq" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="limit-note">Khmer voice អាស្រ័យលើ device browser របស់អ្នក — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
+      </section>
+
+      <!-- Right: tasks -->
+      <section class="panel tasks" aria-label="Tasks">
+        <h2 class="panel-title"><span>03</span> TASKS // QUEUE</h2>
+        <p class="task-count"><span id="taskCounter">0 TASK ACTIVE</span></p>
+        <ul id="taskList"></ul>
+        <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
+      </section>
     </div>
 
-    <!-- Always-moving equalizer -->
-    <div class="eq" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-    </div>
-
-    <p class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, tap លើ panel ម្តង រួចចុច Allow mic។</p>
-    <p class="limit-note">Khmer voice អាស្រ័យលើ device browser របស់អ្នក — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
-
-    <section class="controls">
-      <button id="speakBtn" type="button">🎙️ និយាយ / Speak</button>
-      <button id="stopBtn" type="button">⏹ Stop</button>
-      <label class="voice-toggle">Voice reply
-        <select id="voiceMode">
-          <option value="auto">Auto (Khmer if available)</option>
-          <option value="km">Khmer</option>
-          <option value="en">English</option>
-          <option value="off">Off (text only)</option>
-        </select>
-      </label>
-      <label class="voice-toggle">Language
-        <select id="langMode">
-          <option value="km">ខ្មែរ + English</option>
-          <option value="en">English</option>
-        </select>
-      </label>
+    <!-- Controls -->
+    <section class="panel controls-panel" aria-label="Controls">
+      <h2 class="panel-title"><span>04</span> CONTROL // INPUT</h2>
+      <div class="controls">
+        <button id="speakBtn" type="button">SPEAK / និយាយ</button>
+        <button id="stopBtn" type="button" class="stop">STOP / ឈប់</button>
+        <label class="voice-toggle">Voice reply
+          <select id="voiceMode">
+            <option value="auto">Auto (Khmer if available)</option>
+            <option value="km">Khmer</option>
+            <option value="en">English</option>
+            <option value="off">Off (text only)</option>
+          </select>
+        </label>
+        <label class="voice-toggle">Language
+          <select id="langMode">
+            <option value="km">ខ្មែរ + English</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+      </div>
+      <div class="quick">
+        <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
+        <button type="button" data-prompt="Jarvis, ប្រាប់ខ្ញុំថា task ខ្ញុំមានអ្វីខ្លះ">Task ខ្ញុំមានអ្វីខ្លះ?</button>
+        <button type="button" data-prompt="Jarvis, សួស្តី">សួស្តី Jarvis</button>
+      </div>
     </section>
 
-    <section class="quick">
-      <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
-      <button type="button" data-prompt="Jarvis, ប្រាប់ខ្ញុំថា task ខ្ញុំមានអ្វីខ្លះ">Task ខ្ញុំមានអ្វីខ្លះ?</button>
-      <button type="button" data-prompt="Jarvis, សួស្តី">សួស្តី Jarvis</button>
-    </section>
-
-    <section class="chat" id="chatLog" aria-live="polite"></section>
-
-    <form class="composer" id="composer">
-      <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, ចាំថា…)" autocomplete="off">
-      <button type="submit">Send</button>
-    </form>
-
-    <section class="tasks">
-      <h2>Tasks <span id="taskCounter">0 TASK ACTIVE</span></h2>
-      <ul id="taskList"></ul>
-      <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
+    <!-- Chat -->
+    <section class="panel chat-panel" aria-label="Conversation">
+      <h2 class="panel-title"><span>05</span> LOG // CONVERSATION</h2>
+      <div class="chat" id="chatLog" aria-live="polite"></div>
+      <form class="composer" id="composer">
+        <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, ចាំថា…)" autocomplete="off">
+        <button type="submit">Send</button>
+      </form>
     </section>
   </main>
 
+  <div class="tick-ruler" aria-hidden="true"></div>
   <footer class="foot">Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1</footer>
 </div>
+<script>
+/* Clock readout only — real local time (Asia/Bangkok). Voice/task logic lives in app.js. */
+(function () {
+  var fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  function tick() {
+    var t = fmt.format(new Date());
+    var a = document.getElementById('clock'); if (a) a.textContent = t + ' ICT';
+    var b = document.getElementById('clockReadout'); if (b) b.textContent = t;
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
 <script src="app.js"></script>
 </body>
 </html>
