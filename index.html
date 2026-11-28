@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.1-fix2">
+<link rel="stylesheet" href="style.css?v=v1.2-present">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -103,11 +103,11 @@
               <span class="core-inner">
                 <span class="core-label">JARVIS</span>
                 <span class="core-sub">AI CORE</span>
-                <span class="core-ver" id="coreSub">v1.1 · ស្តាប់ហើយ…</span>
+                <span class="core-ver" id="coreSub">v1.2 · ស្តាប់ហើយ…</span>
               </span>
             </button>
           </div>
-          <p class="core-caption">J.A.R.V.I.S. AI CORE <span class="mono">v1.1</span></p>
+          <p class="core-caption">J.A.R.V.I.S. AI CORE <span class="mono">v1.2</span></p>
           <div class="eq" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
           </div>
@@ -234,6 +234,7 @@
         </label>
       </div>
       <div class="quick">
+        <button type="button" data-prompt="Jarvis, research VR and present it to me">▶ Present VR</button>
         <button type="button" data-prompt="Jarvis, research CV tips for Cambodia">Research CV tips</button>
         <button type="button" data-prompt="Jarvis, research tvercv ATS">Research tvercv ATS</button>
         <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
@@ -264,7 +265,7 @@
   </main>
 
   <div class="tick-ruler" aria-hidden="true"></div>
-  <footer class="foot">JARVIS OS · Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1 · tvercv.com · build v1.1-fix2</footer>
+  <footer class="foot">JARVIS OS · Standalone mirror — Muse panel is primary. GitHub: keovoin/Jarvis-G1 · tvercv.com · build v1.2-present</footer>
   <p class="fine" id="jsError" role="alert"></p>
 </div>
 
@@ -272,6 +273,26 @@
 <div class="closed-bar" id="closedBar" hidden>
   <span class="mono">J.A.R.V.I.S. CLOSED — voice off, mic off.</span>
   <button type="button" id="reopenBtn">↻ REOPEN JARVIS</button>
+</div>
+
+<!-- Presentation overlay: auto-pops when Jarvis is asked to present. Full-screen, one slide at a time, no scroll. -->
+<div class="present-overlay" id="presentOverlay" hidden role="dialog" aria-label="Jarvis presentation" aria-modal="true">
+  <div class="present-top">
+    <span class="mono" id="presentKicker">J.A.R.V.I.S. · PRESENTATION</span>
+    <span class="mono" id="presentCounter">— / —</span>
+    <button type="button" id="presentCloseBtn" title="Close presentation and stop voice">✕ CLOSE</button>
+  </div>
+  <div class="present-terminal" id="presentTerminal" aria-hidden="true"></div>
+  <div class="present-stage" id="presentStage"></div>
+  <div class="present-brief" id="presentBrief" aria-live="polite"></div>
+  <div class="present-controls">
+    <button type="button" id="presentPrevBtn">◀ PREV</button>
+    <button type="button" id="presentPauseBtn">⏸ PAUSE</button>
+    <button type="button" id="presentNextBtn">NEXT ▶</button>
+    <button type="button" id="presentAllBtn">SHOW ALL</button>
+    <button type="button" id="presentVoiceBtn">🔊 VOICE: ON</button>
+  </div>
+  <div class="present-dots" id="presentDots" aria-label="Slides"></div>
 </div>
 
 <script>
@@ -296,6 +317,6 @@ window.addEventListener('error', function (e) {
   if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
 });
 </script>
-<script src="app.js?v=v1.1-fix2"></script>
+<script src="app.js?v=v1.2-present"></script>
 </body>
 </html>

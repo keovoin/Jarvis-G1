@@ -302,6 +302,12 @@
       var r = { km: 'បានហើយ Chyvoin, ខ្ញុំ save task ហើយ៖ ' + taskText, en: 'Done, Chyvoin — I saved the task: ' + taskText };
       addMessage('jarvis', r.km, r.en);
       speak(r.km, r.en);
+    } else if (isPresentRequest(text)) {
+      // AUTO-POP presentation INSIDE Jarvis — no new tab, no separate link, no scroll.
+      var pr = researchFor(text);
+      runResearch(text);
+      openPresentation(buildSlides(text, pr), pr.topic);
+      addMessage('jarvis', 'Jarvis បើក presentation ហើយ — មើល screen, ខ្ញុំ brief អ្នកមួយ slide ម្តង។', 'Jarvis opened the presentation — watch the screen, I will brief you slide by slide.');
     } else if (isResearch(text)) {
       runResearch(text);
       // Pointer to the research panel only — never the canned replyFor note.
@@ -358,6 +364,7 @@
     voiceEnabled = false;
     clearTimeout(awakeTimer);
     clearTimeout(researchTimer);
+    closePresentation(); // Stop also closes a running presentation and its speech.
     try { if (recognition) recognition.stop(); } catch (e) {}
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
     recognitionRunning = false;
@@ -444,6 +451,244 @@
   // Re-arm on ANY tap anywhere — ONLY while voice is armed. Never after Stop / Voice OFF / Close.
   document.addEventListener('pointerdown', function () {
     if (wakeArmed && voiceEnabled && !recognitionRunning && hud && !hud.hidden) startRecognition();
+  });
+
+  /* ---------- PRESENTATION MODE: auto-pop full-screen overlay, no scroll ---------- */
+  // Images verified live 28 Nov 2026 (HTTP 200, image/jpeg) on thumb.wikimedia.org.
+  // Steam Frame has NO verified real photo on Commons — it gets an animated visual, never a guessed image.
+  var PRESENT_IMG = {
+    person: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/InclusiveGameLab_Person-Playing-Virtual-Reality_10_CC-BY-SA.jpg/960px-InclusiveGameLab_Person-Playing-Virtual-Reality_10_CC-BY-SA.jpg',
+    quest3: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Meta_Quest_3_display_unit.jpg/960px-Meta_Quest_3_display_unit.jpg',
+    quest3s: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Meta_Quest_3S_Display_Unit.jpg/960px-Meta_Quest_3S_Display_Unit.jpg',
+    vision: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/Apple_Vision_Pro_with_Solo_Knit_Band.jpg/960px-Apple_Vision_Pro_with_Solo_Knit_Band.jpg',
+    psvr2: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/PlayStation_VR2.jpg/960px-PlayStation_VR2.jpg',
+    galaxy: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Samsung-Mobile-XR-Project-Moohan-Android-XR-platform-Google_main1.jpg/960px-Samsung-Mobile-XR-Project-Moohan-Android-XR-platform-Google_main1.jpg',
+    training: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/86_SFS_provides_VR_training_for_HN_partners_%287105408%29.jpg/960px-86_SFS_provides_VR_training_for_HN_partners_%287105408%29.jpg',
+    gaming: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/InclusiveGameLab_Person-Playing-Virtual-Reality_12_CC-BY-SA.jpg/960px-InclusiveGameLab_Person-Playing-Virtual-Reality_12_CC-BY-SA.jpg',
+    glasses: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/WAIC_2025_-_Alibaba_Quark_Glasses_01.jpg/960px-WAIC_2025_-_Alibaba_Quark_Glasses_01.jpg',
+    phnompenh: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/Phnom_Penh_Skyline_August_2022_View_from_Preah_Monivong_Bridge_Area.jpg/960px-Phnom_Penh_Skyline_August_2022_View_from_Preah_Monivong_Bridge_Area.jpg'
+  };
+  var VR_SLIDES = [
+    { kicker: '01 · WHAT IS VR', title: 'VR គឺអ្វី? How it works',
+      img: PRESENT_IMG.person, caption: 'Person playing VR — InclusiveGameLab, Wikimedia Commons (CC BY-SA)',
+      html: '<ul><li><b>VR = headset ដែលបិទ real world</b> ចេញ, បង្ហាញ 3D world វិញ — ដូចអ្នកនៅខាងក្នុងវាមែន។</li><li><b>Two pictures, one per eye</b> — ភ្នែកពីរខាងឃើញរូបផ្សេងគ្នា, ខួរក្បាល fuse ទៅជា depth។</li><li><b>6DoF tracking</b> — camera នៅលើ headset + motion sensor, track ក្បាល 3 position + 3 rotation axes។</li><li><b>90Hz+</b> — បើ refresh ទាប, វិលមុខ។ <b>Standalone</b> មាន chip + battery ក្នុងខ្លួន, <b>passthrough</b> មើលឃើញ real room លាយ virtual។</li></ul>',
+      brief: 'Chyvoin, VR គឺ headset ដែលបិទ real world ចេញទាំងស្រុង, រួចបង្ហាញ 3D world វិញ។ ភ្នែកពីរខាងឃើញរូបពីរផ្សេងគ្នា — ខួរក្បាលយើង fuse វាទៅជា depth, ហើយ camera នៅលើ headset track ក្បាលយើង 6DoF, លឿនដល់ 90Hz ឡើង, ទើបមិនវិលមុខ។' },
+    { kicker: '02 · HEADSETS 2026', title: 'Headsets — តម្លៃ US, 28 Nov 2026', kind: 'headsets',
+      img: PRESENT_IMG.quest3, caption: 'Meta Quest 3 — Wikimedia Commons (CC BY-SA)',
+      html: '',
+      brief: 'Headset ទាំង 6 នេះគឺ main choice ឆ្នាំ 2026។ Quest 3 $599.99 គឺ best overall, Quest 3S $349.99 សម្រាប់ budget, Vision Pro ចាប់ពី $3,699 គឺ premium បំផុត, PS VR2 $399.99 សម្រាប់អ្នកមាន PS5, Galaxy XR $1,799 សម្រាប់ Android, Steam Frame $1,059 សម្រាប់ Steam — តែ reservation តែប៉ុណ្ណោះ។' },
+    { kicker: '03 · USES', title: 'ប្រើធ្វើអី? Gaming → Training → Health',
+      img: PRESENT_IMG.training, caption: 'VR training — US Air Force / Wikimedia Commons (public domain)',
+      html: '<ul><li><b>Gaming</b> — ធំបំផុត។ Quest library ធំបំផុត, PS VR2 មាន exclusives (Horizon, Gran Turismo 7)។</li><li><b>Training</b> — ខ្លាំងបំផុតសម្រាប់ business: Emirates train cabin crew <b>~23,000 នាក់</b> ក្នុង VR; Walmart / STRIVR, BP, Lufthansa, BMW ក៏ប្រើ។</li><li><b>Education</b> — field trip virtual, 3D anatomy; 60% នៃ 29 studies បង្ហាញថាចំណេះដឹងប្រសើរ។</li><li><b>Work</b> — Vision Pro Mac Virtual Display = 2 x 5K monitors។ <b>Healthcare</b> — Osso VR surgical rehearsal, EaseVRx pain therapy, Bravemind PTSD។</li></ul>',
+      brief: 'Gaming នៅតែធំបំផុត, តែ training គឺជា use case ដែលខ្លាំងបំផុតសម្រាប់ business — Emirates train cabin crew 23,000 នាក់ក្នុង VR, Walmart, BP, Lufthansa ក៏ប្រើដែរ។ Education, work, healthcare ក៏កំពុងប្រើ VR រាល់ថ្ងៃ។' },
+    { kicker: '04 · MARKET', title: 'Market — មើលជា range, មិនមែនលេខមួយ', kind: 'bars',
+      img: '', caption: '',
+      html: '<p>Different firms define “VR market” differently — <b>give a range, not one number</b>.</p><div class="present-bars">' +
+        '<div class="pb-row"><span>Narrow · 2026</span><span class="pb-track"><span class="pb-fill" style="width:22%"></span></span><span class="pb-val">$15.6–19.7B</span></div>' +
+        '<div class="pb-row"><span>Broad · 2026</span><span class="pb-track"><span class="pb-fill" style="width:48%"></span></span><span class="pb-val">$26.7–43.1B</span></div>' +
+        '<div class="pb-row"><span>Users · 2025 → 2026</span><span class="pb-track"><span class="pb-fill" style="width:88%"></span></span><span class="pb-val">171M → 216M</span></div>' +
+        '<div class="pb-row"><span>Headset shipments 2025</span><span class="pb-track"><span class="pb-fill" style="width:43%;background:var(--amber)"></span></span><span class="pb-val">−42.8% ▼</span></div>' +
+        '<div class="pb-row"><span>Total XR shipments 2025</span><span class="pb-track"><span class="pb-fill" style="width:60%"></span></span><span class="pb-val">+41.6–44.4%</span></div></div>' +
+        '<p class="fine">IDC nuance: XR growth 2025 was driven by <b>AI smart glasses</b>, not headsets. MR headsets forecast to rebound to 3.2M in 2026 → 10.4M by 2030.</p>',
+      brief: 'Market នេះត្រូវមើលជា range, មិនមែនលេខមួយទេ — narrow $15.6 ទៅ $19.7 billion ក្នុង 2026, broad $26.7 ទៅ $43.1 billion។ Users 171 លាននាក់ ក្នុង 2025 ទៅ 216 លាននាក់ ចុង 2026។ តែចំណាំ៖ headset shipments ធ្លាក់ 42.8% ក្នុង 2025 — growth ឥឡូវមកពី AI smart glasses វិញ។' },
+    { kicker: '05 · CAMBODIA', title: 'Cambodia — មិនមានលក់ official ទេ',
+      img: PRESENT_IMG.phnompenh, caption: 'Phnom Penh skyline — Wikimedia Commons',
+      html: '<ul><li><span class="tag warn-tag">OPEN QUESTION</span><b>គ្មានតម្លៃ Cambodia verified ទេ</b> — កុំយកតម្លៃណាមួយធ្វើជា fact។</li><li><b>Meta មិន ship Quest មក Cambodia</b> — nearest official market គឺ <b>Singapore</b>។</li><li><b>Apple Vision Pro</b> លក់ក្នុង 13 ប្រទេស, ក្នុង SEA មានតែ Singapore។</li><li>SEA VR market: <b>$710M (2025) → $3,227M (2034)</b>, CAGR 17.77% — Cambodia មិនមាន breakdown ដាច់ដោយឡែកទេ។</li><li><b>Route ពិត៖</b> ទិញនៅ Singapore / Thailand / Vietnam, ឬ reseller — ចាំ shipping + markup + <b>អត់ warranty local</b>។</li></ul>',
+      brief: 'Cambodia — មិនមានលក់ official ទេ, Chyvoin។ Meta មិន ship មក Cambodia, Apple ក៏មានតែ Singapore ក្នុង SEA។ តម្លៃ Cambodia មិនមាន verified ទេ — ទិញនៅ Singapore, Thailand, Vietnam ឬ reseller, ចាំ markup និងអត់ warranty local។' },
+    { kicker: '06 · PROS / CONS', title: 'Pros vs Cons — ត្រូវដឹងមុនទិញ',
+      img: PRESENT_IMG.gaming, caption: 'Person playing VR — InclusiveGameLab, Wikimedia Commons (CC BY-SA)',
+      html: '<ul><li><b>✓ Immersion</b> — presence ដែល screen ធម្មតាធ្វើមិនបាន។</li><li><b>✓ Safe rehearsal</b> — train skill គ្រោះថ្នាក់ ដោយសុវត្ថិភាព, ធ្វើម្ដងហើយម្ដងទៀតបាន។</li><li><b>✓ Learning by doing</b> — spatial, hands-on; virtual workspace ធំ។</li><li><b>✗ Motion sickness</b> — ភ្នែកថាដើរ, ត្រចៀកថាអត់ — នៅប៉ះពាល់មនុស្សច្រើន។</li><li><b>✗ ធ្ងន់ 500–800g</b> + eye strain; <b>battery តែ ~2–2.5h</b>។</li><li><b>✗ Cost + lock-in</b> — game ទិញក្នុង store មួយ អាចមិន transfer ទៅ store ផ្សេង; ត្រូវ space ~2×2m។</li></ul>',
+      brief: 'Pros៖ immersion ដែល screen ធម្មតាធ្វើមិនបាន, train skill ដែលគ្រោះថ្នាក់ដោយសុវត្ថិភាព។ Cons៖ វិលមុខ, ធ្ងន់ 500 ទៅ 800g, battery តែ 2 ទៅ 2.5 ម៉ោង, និងតម្លៃ + lock-in ក្នុង store តែមួយ។' },
+    { kicker: '07 · 2027 WATCH + BOTTOM LINE', title: '2027 — អ្វីត្រូវមើល',
+      img: PRESENT_IMG.glasses, caption: 'AI smart glasses, WAIC 2025 — Wikimedia Commons',
+      html: '<ul><li><span class="tag">CONFIRMED</span><b>Meta VR Glasses</b> — spring 2027, <b>$1,299.99</b>, ~100g + puck 300g, 70° FOV។</li><li><span class="tag warn-tag">NOT ANNOUNCED</span><b>Quest 4</b> — H2 2027 យ៉ាងឆាប់, អាចដល់ 2028; មិនមានតម្លៃទេ។</li><li><span class="tag">REPORTED</span>Android XR glasses 2027; Apple smart glasses WWDC June 2027; <b>Pimax Crystal Pro $1,399</b> spring 2027។</li><li><span class="tag">WATCH</span>Steam Frame general sale? Headset shipments rebound ពិតមែនឬ smart glasses យក growth បន្ត?</li></ul><p><b>Bottom line:</b> Quest 3 ($599.99) គឺ best buy សម្រាប់មនុស្សភាគច្រើន។ Cambodia — ទិញតាម Singapore, check តម្លៃថ្ងៃទិញ។</p><p class="fine">Sources: vr.org, Meta US store (Quest 3 $599.99 verified live 28 Nov 2026), Apple US store (Vision Pro from $3,699 verified live), IDC, IMARC, Frontiers in Medicine. Full report: research_notes/vr-research-2026-20261128-0840/report.md</p>',
+      brief: '2027 មើលអី៖ Meta VR Glasses confirmed, spring 2027, $1,299.99, ត្រឹម ~100g។ Quest 4 អត់ទាន់ announce ទេ — 2027 ចុងឆ្នាំយ៉ាងឆាប់, អាចដល់ 2028។ Bottom line៖ Quest 3 គឺ best buy សម្រាប់មនុស្សភាគ្រើន, ហើយ Cambodia ត្រូវទិញតាម Singapore។' }
+  ];
+  var HEADSET_CARDS = [
+    { img: PRESENT_IMG.quest3, name: 'Meta Quest 3', price: '$599.99 · 512GB', text: 'Best overall standalone. XR2 Gen 2, 2064×2208/eye, pancake, 110°. 515g, ~2.2h.' },
+    { img: PRESENT_IMG.quest3s, name: 'Meta Quest 3S', price: '$349.99 · 128GB', text: 'Best budget / first headset. Same chip + library as Quest 3. 514g, ~2.5h.' },
+    { img: PRESENT_IMG.vision, name: 'Apple Vision Pro M5', price: 'from $3,699', text: 'Premium spatial computing, movies, Mac display. Micro-OLED 23M pixels. 750–800g. NOT gaming-first.' },
+    { img: PRESENT_IMG.psvr2, name: 'PlayStation VR2', price: '$399.99', text: 'Best console VR (OLED). PS5 owners only. Caveat: Sony US store stopped selling it new by Oct 2026.' },
+    { img: PRESENT_IMG.galaxy, name: 'Samsung Galaxy XR', price: '$1,799', text: 'Android XR + Gemini, micro-OLED 3552×3840. Controllers $249.99 extra. Photo: Project Moohan preview.' },
+    { img: '', name: 'Valve Steam Frame', price: '$1,059 / $1,299', text: 'Wireless PC VR, 440g, eye tracking. Caveat: reservation queue only, launched 14 Sep 2026. No verified photo — animated visual.' }
+  ];
+
+  var presentOverlay = $('presentOverlay'), presentStage = $('presentStage'), presentBrief = $('presentBrief'),
+      presentTerminal = $('presentTerminal'), presentCounter = $('presentCounter'), presentKicker = $('presentKicker'),
+      presentDots = $('presentDots'), presentPauseBtn = $('presentPauseBtn'), presentAllBtn = $('presentAllBtn'),
+      presentVoiceBtn = $('presentVoiceBtn');
+  var presentSlides = [], presentIdx = 0, presentTimer = null, presentPaused = false, presentTypeToken = 0,
+      presentAllView = false, presentTermTimer = null;
+  var SLIDE_MS = 9000;
+
+  function isPresentRequest(text) {
+    return /present|presentation|បង្ហាញ|show me|brief me/i.test(text || '');
+  }
+  function isVRTopic(text) {
+    return /\bvr\b|virtual reality/i.test(text || '');
+  }
+  function genericVisualHtml(label) {
+    return '<div class="present-fallback" style="display:flex"><div class="fb-ring">' + escapeHtml(label || 'JARVIS') + '</div></div>';
+  }
+  function buildGenericSlides(r) {
+    var pts = r.points || [];
+    var half = Math.ceil(pts.length / 2);
+    return [
+      { kicker: '01 · RESEARCH', title: r.topic, img: '', caption: '', html: '<p>' + escapeHtml(r.summary) + '</p>', brief: r.summary, generic: true },
+      { kicker: '02 · KEY POINTS', title: 'Key Points — 1', img: '', caption: '', html: '<ul>' + pts.slice(0, half).map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>', brief: 'Key points ទីមួយអំពី ' + r.topic + '៖ ' + pts.slice(0, half).join(' '), generic: true },
+      { kicker: '03 · KEY POINTS', title: 'Key Points — 2', img: '', caption: '', html: '<ul>' + pts.slice(half).map(function (p) { return '<li>' + escapeHtml(p) + '</li>'; }).join('') + '</ul>', brief: 'បន្ត key points អំពី ' + r.topic + '៖ ' + pts.slice(half).join(' '), generic: true },
+      { kicker: '04 · SOURCES + NEXT STEPS', title: 'Sources & Next Steps', img: '', caption: '', html: '<h3>SOURCES</h3><ul>' + r.sources.map(function (s) { return '<li class="src">' + escapeHtml(s) + '</li>'; }).join('') + '</ul><h3>NEXT STEPS</h3><ul>' + r.next.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('') + '</ul>', brief: 'Sources និង next steps អំពី ' + r.topic + ' បង្ហាញនៅលើ screen ហើយ, Chyvoin។', generic: true }
+    ];
+  }
+  function buildSlides(text, r) {
+    if (isVRTopic(text)) return VR_SLIDES;
+    return buildGenericSlides(r);
+  }
+  function presentImgHtml(s) {
+    if (s.generic || !s.img) return genericVisualHtml('JARVIS');
+    return '<img class="present-img" src="' + s.img + '" alt="' + escapeHtml(s.title) + '" loading="eager" onerror="this.classList.add(\'img-broken\')">' +
+      '<div class="present-fallback"><div class="fb-ring">JARVIS</div></div>' +
+      (s.caption ? '<div class="present-caption">' + escapeHtml(s.caption) + '</div>' : '');
+  }
+  function renderSlide(i) {
+    var s = presentSlides[i];
+    if (!s || !presentStage) return;
+    presentAllView = false;
+    if (presentAllBtn) presentAllBtn.textContent = 'SHOW ALL';
+    var inner = '';
+    if (s.kind === 'headsets') {
+      inner = '<div class="present-slide present-slide-wide" style="grid-template-columns:1fr;align-content:center">' +
+        '<div class="present-copy"><h2>' + escapeHtml(s.kicker) + '</h2><h3>' + escapeHtml(s.title) + '</h3>' +
+        '<div class="present-headsets">' + HEADSET_CARDS.map(function (h) {
+          return '<div class="hs">' +
+            (h.img ? '<img src="' + h.img + '" alt="' + escapeHtml(h.name) + '" loading="eager" onerror="this.classList.add(\'img-broken\')"><div class="hs-fallback">VR</div>'
+                   : '<div class="hs-fallback" style="display:flex">VR</div>') +
+            '<h4>' + escapeHtml(h.name) + '</h4><div class="price">' + escapeHtml(h.price) + '</div><p>' + escapeHtml(h.text) + '</p></div>';
+        }).join('') + '</div>' +
+        '<p class="fine">Photos: Wikimedia Commons (CC BY-SA / public domain). Steam Frame: no verified photo exists on Commons — animated visual used instead. Prices are US list prices, 28 Nov 2026; Meta raised Quest prices 19 Apr 2026, Apple raised Vision Pro Jun 2026.</p></div></div>';
+    } else if (s.kind === 'bars') {
+      inner = '<div class="present-slide"><div class="present-visual"><div class="present-chart">' + s.html + '</div></div>' +
+        '<div class="present-copy"><h2>' + escapeHtml(s.kicker) + '</h2><h3>' + escapeHtml(s.title) + '</h3><p>Revenue is growing, users are growing — but <b>headset unit sales cooled in 2025</b>. The growth story is now broader XR.</p></div></div>';
+    } else {
+      inner = '<div class="present-slide"><div class="present-visual">' + presentImgHtml(s) + '</div>' +
+        '<div class="present-copy"><h2>' + escapeHtml(s.kicker) + '</h2><h3>' + escapeHtml(s.title) + '</h3>' + s.html + '</div></div>';
+    }
+    presentStage.innerHTML = inner;
+    if (presentCounter) presentCounter.textContent = (i + 1) + ' / ' + presentSlides.length;
+    if (presentDots) {
+      presentDots.querySelectorAll('button').forEach(function (d, j) { d.classList.toggle('active', j === i); });
+    }
+    typeBrief(s.brief);
+    speak(s.brief, '');
+  }
+  function typeBrief(text) {
+    var token = ++presentTypeToken;
+    if (!presentBrief) return;
+    presentBrief.innerHTML = '<span class="who">JARVIS · BRIEFING</span><span class="present-brief-text"></span>';
+    var el = presentBrief.querySelector('.present-brief-text');
+    var n = 0;
+    var step = function () {
+      if (token !== presentTypeToken || !el) return;
+      n += 3;
+      el.textContent = text.slice(0, n);
+      if (n < text.length) setTimeout(step, 18);
+    };
+    step();
+  }
+  function scheduleNext() {
+    clearTimeout(presentTimer);
+    if (presentPaused || presentAllView || !presentSlides.length) return;
+    presentTimer = setTimeout(function () {
+      if (presentIdx < presentSlides.length - 1) { presentIdx++; renderSlide(presentIdx); scheduleNext(); }
+      else { if (presentPauseBtn) presentPauseBtn.textContent = '↻ REPLAY'; }
+    }, SLIDE_MS);
+  }
+  function showSlide(i) {
+    presentIdx = Math.max(0, Math.min(presentSlides.length - 1, i));
+    renderSlide(presentIdx);
+    scheduleNext();
+  }
+  function openPresentation(slides, topicLabel) {
+    if (!presentOverlay || !slides || !slides.length) return;
+    presentSlides = slides; presentIdx = 0; presentPaused = false; presentAllView = false;
+    if (presentPauseBtn) presentPauseBtn.textContent = '⏸ PAUSE';
+    if (presentKicker) presentKicker.textContent = 'J.A.R.V.I.S. · PRESENTATION — ' + (topicLabel || 'RESEARCH');
+    presentOverlay.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (presentDots) {
+      presentDots.innerHTML = '';
+      slides.forEach(function (_, j) {
+        var b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Slide ' + (j + 1));
+        b.addEventListener('click', function () { showSlide(j); });
+        presentDots.appendChild(b);
+      });
+    }
+    // Running-data terminal first, then slide 1 — Jarvis style.
+    var lines = ['> JARVIS // compiling briefing…', '> sources: report.md · vr.org · meta.com · apple.com · IDC · IMARC', '> rendering slides: ' + slides.length + ' sections · images: verified Wikimedia Commons', '> ready — presenting now.'];
+    if (presentTerminal) presentTerminal.textContent = '';
+    if (presentStage) presentStage.innerHTML = '';
+    if (presentBrief) presentBrief.innerHTML = '<span class="who">JARVIS · BRIEFING</span>កំពុងរៀបចំ presentation…';
+    var li = 0;
+    clearTimeout(presentTermTimer);
+    var tick = function () {
+      if (presentOverlay.hidden) return;
+      if (li < lines.length) {
+        if (presentTerminal) presentTerminal.textContent += (li ? '\n' : '') + lines[li];
+        li++;
+        presentTermTimer = setTimeout(tick, 450);
+      } else {
+        if (presentTerminal) presentTerminal.textContent = '';
+        showSlide(0);
+      }
+    };
+    tick();
+  }
+  function closePresentation() {
+    clearTimeout(presentTimer); clearTimeout(presentTermTimer);
+    presentTypeToken++;
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    if (presentOverlay && !presentOverlay.hidden) presentOverlay.hidden = true;
+    document.body.style.overflow = '';
+    presentSlides = [];
+  }
+  function updatePresentVoiceBtn() {
+    if (presentVoiceBtn) presentVoiceBtn.textContent = voiceEnabled ? '🔊 VOICE: ON' : '🔇 VOICE: OFF';
+  }
+  // Presentation controls — bound once at boot (elements exist in the HTML).
+  if (presentPauseBtn) presentPauseBtn.addEventListener('click', function () {
+    if (presentPauseBtn.textContent.indexOf('REPLAY') !== -1) { presentPaused = false; presentPauseBtn.textContent = '⏸ PAUSE'; showSlide(0); return; }
+    presentPaused = !presentPaused;
+    if (presentPaused) { clearTimeout(presentTimer); try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} presentPauseBtn.textContent = '▶ RESUME'; }
+    else { presentPauseBtn.textContent = '⏸ PAUSE'; showSlide(presentIdx); }
+  });
+  if (presentVoiceBtn) presentVoiceBtn.addEventListener('click', function () {
+    voiceEnabled = !voiceEnabled;
+    if (!voiceEnabled) { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
+    updateVoiceToggle(); updatePresentVoiceBtn();
+  });
+  bind('presentPrevBtn', function () { showSlide(presentIdx - 1); });
+  bind('presentNextBtn', function () { showSlide(presentIdx + 1); });
+  bind('presentAllBtn', function () {
+    if (!presentStage || !presentSlides.length) return;
+    if (!presentAllView) {
+      presentAllView = true; clearTimeout(presentTimer);
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      if (presentAllBtn) presentAllBtn.textContent = '◉ SLIDES';
+      presentStage.innerHTML = '<div class="present-all">' + presentSlides.map(function (s, j) {
+        return '<div class="mini" data-i="' + j + '">' +
+          (s.img ? '<img src="' + s.img + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">' : '') +
+          '<h4>' + escapeHtml(s.kicker) + '</h4><p>' + escapeHtml(s.title) + '</p></div>';
+      }).join('') + '</div>';
+      presentStage.querySelectorAll('.mini').forEach(function (m) {
+        m.addEventListener('click', function () { showSlide(parseInt(m.getAttribute('data-i'), 10)); });
+      });
+    } else {
+      showSlide(presentIdx);
+    }
+  });
+  bind('presentCloseBtn', function () {
+    closePresentation();
+    stopAll('Presentation closed — voice off, mic off។');
   });
 
   /* ---------- buttons: every one changes visible state immediately ---------- */
@@ -548,7 +793,7 @@
   renderTasks();
   updateVoiceToggle();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.1-fix2 · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.2-present · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');
