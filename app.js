@@ -29,6 +29,10 @@
   function markBound(id) { boundIds[id] = true; }
   var micStream = null, micAnalyser = null, micLevelTimer = null;
   var micDeniedNoted = false, srUnsupportedNoted = false; // one honest chat message per denial, never spam
+  var micGrantedEver = loadJSON('jarvis_mic_granted', false); // mic permission was granted before (Stop kills the stream, not the permission)
+  var micLabelOverrideUntil = 0; // ms — LISTENING label survives the level-meter tick that rewrites it every frame
+  var lastListenRequest = 0; // ms — guards the 1500ms standby reset in startRecognition
+  var COMPOSER_PLACEHOLDER = composerInput ? composerInput.placeholder : '';
   /* VOICE DIAGNOSTIC: mic permission, recognition state, last heard/spoken — visible in the panel. */
   var diagMic = '—', diagRec = '—', diagHeard = '', diagSpoken = '';
   function updateVoiceDiag() {
@@ -398,6 +402,7 @@
 
   function handleCommand(text) {
     if (!text) return;
+    if (composerInput) composerInput.placeholder = COMPOSER_PLACEHOLDER;
     addMessage('you', text, '');
     if (isTaskRequest(text)) {
       var taskText = extractTask(text);
@@ -433,6 +438,7 @@
   }
   function goStandby() {
     mode = 'standby';
+    if (composerInput) composerInput.placeholder = COMPOSER_PLACEHOLDER;
     clearTimeout(awakeTimer);
     if (wakePill) { wakePill.textContent = wakeArmed ? 'WAKE WORD: ON' : 'WAKE WORD: OFF'; wakePill.classList.toggle('off', !wakeArmed); }
     if (topStatus) topStatus.classList.toggle('off', !wakeArmed);
@@ -449,7 +455,9 @@
     mode = 'awake';
     clearTimeout(awakeTimer);
     if (wakePill) wakePill.textContent = 'WAKE WORD: LISTENING';
-    setStatus('wake ហើយ — និយាយ command របស់អ្នក…', 'ខ្ញុំស្តាប់…');
+    // A fresh explicit Speak / Voice Command keeps its ● LISTENING status;
+    // a natural wake-word detection shows the wake status as before.
+    if (Date.now() - lastListenRequest > 5000) setStatus('wake ហើយ — និយាយ command របស់អ្នក…', 'ខ្ញុំស្តាប់…');
     setState('listening');
     var alreadyGreeted = messages.some(function (m) { return m.who === 'jarvis' && m.km === greetingKm; });
     if (!greetedThisLoad && !alreadyGreeted) {
@@ -502,20 +510,49 @@
     var ws = $('wakeState'); if (ws) ws.textContent = wakeArmed ? 'ON' : 'OFF';
   }
   /* Visible listening announcement: every mic/voice entry point must SHOW it is
-     listening (status + mic label) — never a silent no-op. */
+     listening — status, mic note, mic-level label, composer, pulsing mic button
+     AND a chat log line. Never a silent no-op. The label override survives the
+     mic-level meter tick (which rewrites the label every animation frame). */
   function announceListening() {
-    setStatus('🎙 listening — speak now…', 'ស្តាប់ហើយ…');
-    var lab = $('micLevelLabel'); if (lab && !micAnalyser) lab.textContent = '○ listening… speak now';
+    lastListenRequest = Date.now();
+    micLabelOverrideUntil = Date.now() + 4000;
+    setStatus('● LISTENING — speak now…', 'ស្តាប់ហើយ…');
+    setState('listening');
+    if (micNote) { micNote.textContent = '● LISTENING — speak now — និយាយមក, Jarvis កំពុងស្តាប់។'; micNote.classList.remove('blocked'); }
+    var lab = $('micLevelLabel'); if (lab) lab.textContent = '● LISTENING — speak now';
+    if (composerInput) { composerInput.placeholder = '● LISTENING — speak now…'; composerInput.focus(); }
+    var sb = $('speakBtn');
+    if (sb) { sb.classList.add('mic-listening'); setTimeout(function () { sb.classList.remove('mic-listening'); }, 3000); }
+    // Log line in the conversation (deduped — never twice in a row).
+    var last = messages.length ? messages[messages.length - 1] : null;
+    if (!last || last.km !== '🎙 Listening — speak now, Chyvoin…') {
+      addMessage('jarvis', '🎙 Listening — speak now, Chyvoin…', 'Listening — speak now, Chyvoin…');
+    }
   }
-  function startListening() {
+  /* One entry point for Speak / Voice Command / Core click: announce FIRST
+     (always visible), then arm + wake up or restart recognition. The old path
+     (announce + startRecognition) silently returned when recognition was already
+     running — the exact live-QA failure (click → nothing). */
+  function requestListening() {
     wakeArmed = true;
     voiceEnabled = true;
     updateVoiceToggle();
-    if (micNote) micNote.classList.remove('blocked');
-    // Do NOT overwrite the pill here: in standby wakeUp() sets it to LISTENING,
-    // and while already awake it must stay LISTENING (was: always reset to ON).
-    if (micNote) micNote.textContent = 'Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, ចុច ALLOW MIC ខាងក្រោម។';
-    if (mode === 'standby') { if (wakePill) wakePill.textContent = 'WAKE WORD: ON'; wakeUp(); } else startRecognition();
+    announceListening();
+    if (mode === 'standby') wakeUp();
+    // Always restart recognition, in BOTH branches: after a completed command
+    // handleCommand() leaves mode='standby' with recognition still running, so
+    // the old conditional restart never fired and the click did nothing new.
+    restartRecognition();
+  }
+  function restartRecognition() {
+    if (!wakeArmed || !voiceEnabled) return;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { startRecognition(); return; } // startRecognition shows the honest unsupported message
+    if (recognition) { try { recognition.stop(); } catch (e) {} }
+    recognitionRunning = false;
+    // onend also restarts in 300ms; this explicit start is the backup and
+    // startRecognition's own guard prevents a double start.
+    setTimeout(function () { if (wakeArmed && voiceEnabled) startRecognition(); }, 350);
   }
 
   /* ---------- live mic level: proves Jarvis hears him (ALLOW MIC) ---------- */
@@ -536,7 +573,7 @@
         for (var i = 0; i < data.length; i++) { var v = Math.abs(data[i] - 128) / 128; if (v > peak) peak = v; }
         var bar = $('micLevel'); if (bar) bar.style.width = Math.round(Math.min(1, peak * 1.6) * 100) + '%';
         var lab = $('micLevelLabel');
-        if (lab) lab.textContent = peak > 0.08 ? '● HEARING YOU — level ' + Math.round(peak * 100) + '%' : '○ listening… speak now';
+        if (lab && Date.now() >= micLabelOverrideUntil) lab.textContent = peak > 0.08 ? '● HEARING YOU — level ' + Math.round(peak * 100) + '%' : '○ listening… speak now';
         micLevelTimer = raf(tick);
       };
       tick();
@@ -551,6 +588,33 @@
     if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; }
     var bar = $('micLevel'); if (bar) bar.style.width = '0%';
     var lab = $('micLevelLabel'); if (lab) lab.textContent = 'mic off';
+  }
+  /* After Stop / Emergency Stop / Close killed the mic stream, restore it.
+     Stop kills the STREAM, not the browser permission — so when permission was
+     already granted, getUserMedia re-acquires silently (no prompt) and the
+     meter + MIC READY label come back. Never claim "listening" while the mic
+     is off: if permission was never granted, say so and point at ALLOW MIC. */
+  function restoreMicAfterStop() {
+    if (!micGrantedEver) {
+      diagMic = 'off'; updateVoiceDiag();
+      if (micNote) micNote.textContent = 'Mic meter off — Click ALLOW MIC to enable it. Voice still listens via browser recognition.';
+      return;
+    }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { startRecognition(); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      micStream = stream;
+      startMicLevel(stream);
+      diagMic = 'granted'; updateVoiceDiag();
+      if (allowMicBtn) allowMicBtn.textContent = '🎤 MIC READY ✓';
+      if (micNote) micNote.textContent = 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។ Level meter កំពុងដើរ។';
+      updateMicVoice();
+    }).catch(function () {
+      micGrantedEver = false; saveJSON('jarvis_mic_granted', false);
+      diagMic = 'denied'; updateVoiceDiag();
+      if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC';
+      if (micNote) { micNote.textContent = 'Mic permission was revoked — click ALLOW MIC again.'; micNote.classList.add('blocked'); }
+      updateMicVoice();
+    });
   }
 
   /* ---------- speech input: wake word, ON by default, auto-starts ---------- */
@@ -638,8 +702,11 @@
       recognition.start();
       recognitionRunning = true;
       diagRec = 'listening'; updateVoiceDiag();
-      setStatus('starting listener…', 'ស្តាប់ហើយ…');
-      setTimeout(function () { if (wakeArmed && voiceEnabled && mode === 'standby') setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
+      // A fresh explicit request (Speak / Voice Command / core) keeps its
+      // LISTENING status — the old unconditional reset erased it after 1.5s.
+      if (Date.now() - lastListenRequest < 5000) setStatus('● LISTENING — speak now…', 'ស្តាប់ហើយ…');
+      else setStatus('starting listener…', 'ស្តាប់ហើយ…');
+      setTimeout(function () { if (wakeArmed && voiceEnabled && mode === 'standby' && Date.now() - lastListenRequest > 5000) setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
     } catch (e) {
       recognitionRunning = false;
       diagRec = 'error: start threw'; updateVoiceDiag();
@@ -904,8 +971,8 @@
 
   /* ---------- buttons: every one changes visible state immediately ---------- */
   function bind(id, fn) { var el = $(id); if (el) { markBound(id); el.addEventListener('click', fn); } }
-  bind('coreBtn', function () { announceListening(); startListening(); });
-  bind('speakBtn', function () { announceListening(); startListening(); });
+  bind('coreBtn', function () { requestListening(); });
+  bind('speakBtn', function () { requestListening(); });
   bind('stopBtn', function () {
     stopAll('Stopped — voice off, mic off។ ចុច Speak ដើម្បីចាប់ផ្តើមវិញ។');
   });
@@ -919,7 +986,7 @@
     } else {
       voiceEnabled = true; wakeArmed = true; updateVoiceToggle();
       if (micNote) micNote.textContent = 'Voice ON — wake word auto-on ហើយ។';
-      goStandby(); startRecognition();
+      goStandby(); restoreMicAfterStop(); startRecognition();
     }
   });
   bind('allowMicBtn', function () {
@@ -932,6 +999,7 @@
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
         micStream = stream;
+        micGrantedEver = true; saveJSON('jarvis_mic_granted', true);
         startMicLevel(stream);
         diagMic = 'granted'; updateVoiceDiag();
         if (allowMicBtn) allowMicBtn.textContent = '🎤 MIC READY ✓';
@@ -941,6 +1009,7 @@
         // Do NOT revert the label: MIC READY ✓ stays until Stop / Close. A silent
         // revert after ~4s was the live-QA failure ("requesting…" then nothing).
       }).catch(function () {
+        micGrantedEver = false; saveJSON('jarvis_mic_granted', false);
         diagMic = 'denied'; updateVoiceDiag();
         done();
         var msg = 'Mic permission denied — Jarvis មិនអាចស្តាប់បានទេ។ ចុច 🔒 នៅ address bar → Site settings → Microphone → Allow, រួចចុច ALLOW MIC ម្តងទៀត។ ឬ typing ខាងក្រោមបាន។';
@@ -971,19 +1040,21 @@
     if (closedBar) closedBar.hidden = true;
     voiceEnabled = true; wakeArmed = true; updateVoiceToggle();
     if (micNote) micNote.textContent = 'Jarvis reopened — wake word auto-on ហើយ។';
-    goStandby(); startRecognition();
+    goStandby(); restoreMicAfterStop(); startRecognition();
   });
   bind('takeControlBtn', function () {
-    // TAKE CONTROL actually restores voice: VOICE ON, wake word ON, ALL SYSTEMS OPERATIONAL.
+    // TAKE CONTROL actually restores voice AND mic: VOICE ON, wake word ON,
+    // mic stream re-acquired when permission was granted before, ALL SYSTEMS OPERATIONAL.
     voiceEnabled = true; wakeArmed = true; micDeniedNoted = false; updateVoiceToggle();
     if (composerInput) composerInput.focus();
-    goStandby(); startRecognition();
+    goStandby(); restoreMicAfterStop(); startRecognition();
     setState('executing');
     setStatus('take control — voice + wake word restored', 'អ្នកគ្រប់គ្រង');
-    addMessage('jarvis', 'Take control — voice ON, wake word ON, ALL SYSTEMS OPERATIONAL. Jarvis ស្តាប់ហើយ។', 'Take control — voice ON, wake word ON, ALL SYSTEMS OPERATIONAL. Jarvis is listening.');
+    var micMsg = micGrantedEver ? 'mic restored, ' : 'mic meter off — click ALLOW MIC, ';
+    addMessage('jarvis', 'Take control — voice ON, wake word ON, ' + micMsg + 'ALL SYSTEMS OPERATIONAL. Jarvis ស្តាប់ហើយ។', 'Take control — voice ON, wake word ON, ' + micMsg + 'ALL SYSTEMS OPERATIONAL. Jarvis is listening.');
     setTimeout(function () { goStandby(); }, 3000);
   });
-  bind('qaVoiceBtn', function () { announceListening(); startListening(); if (composerInput) composerInput.focus(); });
+  bind('qaVoiceBtn', function () { requestListening(); if (composerInput) composerInput.focus(); });
   bind('qaCalendarBtn', function () {
     // Open Calendar: scroll the left rail to UPCOMING SCHEDULE and highlight it.
     var panel = $('panel-schedule');
@@ -1167,8 +1238,8 @@
   })();
   var bootNote = $('jsError');
   if (bootNote && !bootNote.textContent) bootNote.textContent = bootProblems.length
-    ? 'BOOT OK · build v1.3.4-buttons-fix · WARNING unbound: ' + bootProblems.join(', ')
-    : 'BOOT OK · build v1.3.4-buttons-fix · no JS errors · all buttons bound';
+    ? 'BOOT OK · build v1.3.5-lorvath · WARNING unbound: ' + bootProblems.join(', ')
+    : 'BOOT OK · build v1.3.5-lorvath · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');

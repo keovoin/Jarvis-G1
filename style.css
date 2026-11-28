@@ -33,7 +33,8 @@
   --sans: "Kantumruy Pro", system-ui, sans-serif;
 }
 html { scroll-behavior: smooth; }
-html, body { margin: 0; padding: 0; }
+html, body { margin: 0; padding: 0; overflow-x: hidden; }
+img, svg { max-width: 100%; }
 body {
   background: var(--bg);
   color: var(--text);
@@ -56,7 +57,7 @@ body::before {
 .hud[hidden] { display: none; } /* desktop .hud{display:flex} would otherwise beat the hidden attribute — CLOSE PANEL must actually hide the panel */
 .hud { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 12px 32px; min-height: 100vh; }
 @media (min-width: 640px) { .hud { padding-left: 16px; padding-right: 16px; } }
-/* Wide screens (v1.3.4-buttons-fix): at 1440–1920px the 1440px cap left ~240px of
+/* Wide screens (v1.3.5-lorvath): at 1440–1920px the 1440px cap left ~240px of
    empty margin on each side and squeezed the centre to ~770px. Let the container
    grow with the viewport so the grid actually fills wide screens. The
    1024px block below (later in the file) still wins for padding-bottom. */
@@ -97,7 +98,7 @@ body::before {
 .col-left { order: 2; }
 .col-right { order: 3; }
 @media (min-width: 1024px) {
-  /* v1.3.2-layout-fix2 structural fix (kept in v1.3.4-buttons-fix) for the previous build's stagger.
+  /* v1.3.2-layout-fix2 structural fix (kept in v1.3.5-lorvath) for the previous build's stagger.
      Root cause: the three columns were in DOM order centre/left/right and
      desktop placement relied on implicit auto-placement (explicit column
      assignments + order overrides, no named row), combined with align-items: stretch
@@ -330,6 +331,10 @@ button.voice-off { color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.6
 .composer input { flex: 1; min-width: 0; font-size: 15px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
 .composer input:focus { border-color: var(--accent); outline: none; }
 .mic-btn { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 50%; border: 1px solid var(--accent); background: rgba(34, 211, 238, 0.15); color: var(--accent); font-size: 18px; cursor: pointer; padding: 0; }
+/* v1.3.5-lorvath: the mic button pulses while Jarvis is listening, so a Speak
+   click is visibly acknowledged even when the user is looking at the composer. */
+.mic-btn.mic-listening { animation: mic-pulse 0.9s ease-in-out infinite; box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25), 0 0 18px rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.35); }
+@keyframes mic-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
 .send-btn { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 14px; border: none; background: var(--cyan-500); color: #02131f; font-size: 18px; cursor: pointer; padding: 0; }
 .send-btn:hover { background: var(--accent); }
 
@@ -402,7 +407,37 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
   .closed-bar { width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
 }
 
-/* ---- Short viewports (v1.3.4-buttons-fix): v1.3.3 compacted only at
+/* ---- Mobile web view (v1.3.5-lorvath): single column, touch-friendly 44px
+   targets, compact AI Core, no horizontal scroll, no clipped AI VOICE.
+   Base layout is already flex-col centre-first below 1024px and the page
+   scrolls normally (the 100dvh shell is desktop-only), so this block only
+   fixes what was still desktop-sized or overflowing on phones/tablets. */
+@media (max-width: 1023px) {
+  .hud { overflow-x: clip; }
+  .panel { min-width: 0; }
+  /* Touch targets: every button/select at least 44px tall. */
+  .tab { min-height: 44px; padding: 10px 14px; }
+  .quick button { min-height: 44px; }
+  .need-actions button { min-height: 44px; }
+  .task-add button { min-height: 44px; }
+  .task-add input { padding: 12px; }
+  .tasks li button { min-width: 44px; min-height: 44px; }
+  .select-row select { padding: 12px 10px; }
+  .closed-bar button { min-height: 44px; padding: 10px 16px; }
+  /* Wake-word switch: bigger hit area on touch (knob re-centred). */
+  .wake-toggle { width: 72px; height: 44px; flex-basis: 72px; }
+  .wake-toggle .knob { width: 32px; height: 32px; top: 5px; left: 5px; }
+  .wake-toggle[aria-checked="true"] .knob { left: 34px; }
+  /* Compact AI Core on mobile so AI VOICE is not pushed far down the page. */
+  .core-wrap { width: 140px; height: 140px; --orbit-r: 70px; }
+  .states { font-size: 9px; letter-spacing: 0.02em; }
+}
+@media (max-width: 480px) {
+  .core-wrap { width: 128px; height: 128px; --orbit-r: 64px; }
+  .present-headsets img { height: 90px; }
+}
+
+/* ---- Short viewports (v1.3.5-lorvath): v1.3.3 compacted only at
    max-height: 900px — but the user's live viewport is 911px, so NO compaction
    applied at all (full-size core ~580px + voice ~285px > ~768px stage) and
    AI VOICE dropped below the fold. Root cause, not a margin error.
@@ -560,13 +595,115 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
 .present-chart .present-bars { width: 100%; }
 .present-slide-wide { grid-template-columns: 1fr !important; }
 @media (max-width: 900px) {
-  .present-slide { grid-template-columns: 1fr; gap: 12px; overflow: hidden; }
-  .present-visual { max-height: 32vh; }
+  /* Mobile presentation: 1 column AND scrollable — the overlay was
+     overflow:hidden, so a tall slide's copy/briefing was clipped and
+     unreachable on phones. */
+  .present-overlay { overflow-y: auto; padding: 12px 14px 16px; }
+  .present-top { flex-wrap: wrap; gap: 10px; }
+  .present-top button, .present-controls button { min-height: 44px; padding: 10px 16px; }
+  .present-stage { flex: 0 0 auto; align-items: flex-start; }
+  .present-slide { grid-template-columns: 1fr; gap: 12px; overflow: visible; height: auto; max-height: none; }
+  .present-visual { height: 30vh; max-height: 30vh; flex: 0 0 auto; }
   .present-copy h3 { font-size: 22px; }
   .present-copy p, .present-copy li { font-size: 14px; }
   .present-headsets { grid-template-columns: repeat(2, 1fr); }
-  .present-all { grid-template-columns: repeat(2, 1fr); }
+  .present-all { grid-template-columns: repeat(2, 1fr); overflow: visible; flex: 0 0 auto; }
+  .present-brief { font-size: 15px; }
+  /* Bar chart rows: label + value on row 1, full-width track on row 2 —
+     the 190px + 110px fixed columns left ~26px for the track at 390px. */
+  .present-bars .pb-row { grid-template-columns: 1fr auto; row-gap: 6px; }
+  .present-bars .pb-row > span:first-child { grid-column: 1; grid-row: 1; }
+  .present-bars .pb-track { grid-column: 1 / -1; grid-row: 2; }
+  .present-bars .pb-val { grid-column: 2; grid-row: 1; }
+  /* Dots: 28px tap targets (inset ring visual, filled when active). */
+  .present-dots button { width: 28px; height: 28px; border: none; box-shadow: inset 0 0 0 2px var(--accent); }
+  .present-dots button.active { background: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   .present-slide, .present-headsets .hs, .present-all .mini, .present-visual img, .present-bars .pb-fill { animation: none; }
+}
+
+/* ---- LORVATH PANEL (v1.3.5-lorvath merge: appended from lorvath-jarvis/lorvath-panel.css; lv-* namespaced) ---- */
+/* LORVATH PANEL — Jarvis theme, copied from ~/workspace/jarvis-standalone/style.css
+   (v1.3.5-lorvath tokens). Do NOT change colours/fonts here without
+   changing the main Jarvis theme too.
+   bg #030b16, surfaces #07182b / #0a2138, text #e6f6ff, dim #7fb3cc,
+   border #16405e, accent #22d3ee, hot #00e5ff, amber #f59e0b (warnings only),
+   emerald #34d399 (approved/connected), red #ef4444 (cancel/emergency only).
+   Orbitron = HUD labels, Kantumruy Pro = Khmer/body, ui-monospace = readouts.
+   Panels use the Jarvis cut corner: 14px top-right. Dark only. */
+.lv-panel {
+  --lv-bg: #030b16;
+  --lv-surface: #07182b;
+  --lv-surface2: #0a2138;
+  --lv-text: #e6f6ff;
+  --lv-dim: #7fb3cc;
+  --lv-border: #16405e;
+  --lv-accent: #22d3ee;
+  --lv-hot: #00e5ff;
+  --lv-amber: #f59e0b;
+  --lv-emerald: #34d399;
+  --lv-red: #ef4444;
+  --lv-hud: "Orbitron", "Kantumruy Pro", ui-monospace, sans-serif;
+  --lv-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --lv-sans: "Kantumruy Pro", system-ui, sans-serif;
+  background: color-mix(in srgb, var(--lv-surface) 82%, transparent);
+  border: 1px solid var(--lv-border);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  padding: 14px;
+  color: var(--lv-text);
+  font-family: var(--lv-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.lv-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.lv-title { margin: 0; font-family: var(--lv-hud); font-size: 11px; font-weight: 700; letter-spacing: 0.22em; color: #67e8f9; }
+.lv-meta { font-family: var(--lv-mono); font-size: 11px; color: var(--lv-dim); white-space: nowrap; }
+.lv-meta.ok { color: var(--lv-emerald); }
+.lv-meta.warn { color: var(--lv-amber); }
+.lv-sub { font-size: 13px; color: var(--lv-dim); margin: 0 0 12px; }
+.lv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0 0 12px; }
+.lv-stat { background: var(--lv-surface2); border: 1px solid var(--lv-border); padding: 10px; }
+.lv-stat dt { font-size: 11px; letter-spacing: 0.14em; color: var(--lv-dim); font-family: var(--lv-hud); margin-bottom: 4px; }
+.lv-stat dd { margin: 0; font-family: var(--lv-mono); font-size: 14px; color: var(--lv-text); }
+.lv-stat dd .big { font-size: 20px; font-weight: 700; color: var(--lv-accent); }
+.lv-list { list-style: none; padding: 0; margin: 0 0 12px; font-size: 13px; }
+.lv-list li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid rgba(22, 64, 94, 0.5); }
+.lv-list .k { color: var(--lv-dim); }
+.lv-list .v { margin-left: auto; font-family: var(--lv-mono); font-size: 12px; text-align: right; }
+.lv-note { font-size: 12px; color: var(--lv-dim); line-height: 1.6; margin: 6px 0 0; }
+.lv-note.warn { color: var(--lv-amber); }
+.lv-note.ok { color: var(--lv-emerald); }
+.lv-section-title { font-family: var(--lv-hud); font-size: 11px; letter-spacing: 0.18em; color: #a5f3fc; margin: 14px 0 8px; }
+.lv-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.lv-btn {
+  font-family: var(--lv-hud); font-size: 11px; letter-spacing: 0.12em;
+  background: var(--lv-surface); color: var(--lv-text);
+  border: 1px solid var(--lv-border); padding: 10px 12px; cursor: pointer;
+  text-align: left;
+}
+.lv-btn:hover:not(:disabled) { border-color: var(--lv-accent); }
+.lv-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.lv-btn small { display: block; font-family: var(--lv-sans); font-size: 12px; letter-spacing: 0; color: var(--lv-dim); margin-top: 4px; }
+.lv-btn.approve { border-color: var(--lv-emerald); color: #fff; }
+.lv-btn.cancel { border-color: var(--lv-red); color: #fca5a5; }
+.lv-approval {
+  display: none; border: 1px solid var(--lv-amber); background: var(--lv-surface2);
+  padding: 12px; margin-bottom: 12px;
+}
+.lv-approval.open { display: block; }
+.lv-approval h3 { margin: 0 0 6px; font-family: var(--lv-hud); font-size: 11px; letter-spacing: 0.18em; color: var(--lv-amber); }
+.lv-approval pre {
+  font-family: var(--lv-mono); font-size: 12px; white-space: pre-wrap; word-break: break-word;
+  background: var(--lv-bg); border: 1px solid var(--lv-border); padding: 8px; margin: 8px 0;
+}
+.lv-approval .row { display: flex; gap: 8px; margin-top: 10px; }
+.lv-approval .row .lv-btn { flex: 1; text-align: center; }
+.lv-status { font-family: var(--lv-mono); font-size: 12px; color: var(--lv-dim); margin: 0; }
+.lv-status.ok { color: var(--lv-emerald); }
+.lv-status.warn { color: var(--lv-amber); }
+.lv-voice { font-size: 13px; color: var(--lv-dim); }
+.lv-voice code { font-family: var(--lv-mono); font-size: 12px; color: var(--lv-accent); }
+@media (max-width: 600px) {
+  .lv-grid { grid-template-columns: 1fr 1fr; }
 }
