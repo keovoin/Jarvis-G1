@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.3.3-voice-visible">
+<link rel="stylesheet" href="style.css?v=v1.3.4-buttons-fix">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -74,7 +74,7 @@
         </ul>
       </section>
 
-      <section class="panel" aria-label="Upcoming schedule">
+      <section class="panel" id="panel-schedule" aria-label="Upcoming schedule">
         <div class="panel-head"><h2 class="panel-title">UPCOMING SCHEDULE</h2><span class="panel-meta">42 POSTS</span></div>
         <ul class="sched-rows">
           <li><span class="mono">08:00</span> tvercv post — CV / ATS tip <span class="val">FB · LI · TG</span></li>
@@ -113,7 +113,7 @@
             <span class="core-inner">
               <span class="core-label">JARVIS</span>
               <span class="core-sub">AI CORE</span>
-              <span class="core-ver" id="coreSub">v1.3.3 · ស្តាប់ហើយ…</span>
+              <span class="core-ver" id="coreSub">v1.3.4 · ស្តាប់ហើយ…</span>
             </span>
           </button>
         </div>
@@ -153,6 +153,9 @@
           <button id="stopBtn" type="button" class="btn-stop">⏹ STOP</button>
         </div>
         <p class="fine">Mic ត្រូវការ permission — ចុច ALLOW MIC ម្តង។ VOICE: ON = mic + wake word ដើរ · STOP = បិទទាំងស្រុង។</p>
+        <div class="mic-meter" aria-label="Microphone level"><i id="micLevel"></i></div>
+        <p class="mic-level-label" id="micLevelLabel">mic off — click ALLOW MIC</p>
+        <p class="voice-diag" id="voiceDiag">MIC: — · RECOGNITION: — · HEARD: — · SPOKEN: —</p>
         <div class="wake-row">
           <span class="wake-label">WAKE WORD</span>
           <button type="button" class="wake-toggle" id="wakeToggle" role="switch" aria-checked="true" aria-label="Wake word"><span class="knob"></span></button>
@@ -220,6 +223,10 @@
         <div class="panel-head"><h2 class="panel-title">ACTIVE TASKS</h2></div>
         <div class="task-progress"><i id="taskProgressBar" style="width:0%"></i></div>
         <ul id="taskList"></ul>
+        <div class="task-add">
+          <input id="taskInput" type="text" placeholder="Add a task…" autocomplete="off">
+          <button id="taskAddBtn" type="button">+ ADD</button>
+        </div>
         <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
       </section>
 
@@ -268,7 +275,7 @@
     <span>LOCAL STORAGE — MEMORY <span id="msgCount">0</span> ENTRIES</span>
     <span>SESSION UPTIME — <span id="footUptime">00:00:00</span></span>
   </footer>
-  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.3-voice-visible</p>
+  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.4-buttons-fix</p>
   <p class="fine" id="jsError" role="alert"></p>
 </div>
 
@@ -320,6 +327,6 @@ window.addEventListener('error', function (e) {
   if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
 });
 </script>
-<script src="app.js?v=v1.3.3-voice-visible"></script>
+<script src="app.js?v=v1.3.4-buttons-fix"></script>
 </body>
 </html>

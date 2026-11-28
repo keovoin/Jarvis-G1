@@ -25,6 +25,18 @@
   var lastHeard = '';
   var pageStart = Date.now();
   var scanTimer = null, researchTimer = null;
+  var boundIds = {}; // boot audit: every control id registered here must have a handler
+  function markBound(id) { boundIds[id] = true; }
+  var micStream = null, micAnalyser = null, micLevelTimer = null;
+  var micDeniedNoted = false, srUnsupportedNoted = false; // one honest chat message per denial, never spam
+  /* VOICE DIAGNOSTIC: mic permission, recognition state, last heard/spoken — visible in the panel. */
+  var diagMic = '—', diagRec = '—', diagHeard = '', diagSpoken = '';
+  function updateVoiceDiag() {
+    var el = $('voiceDiag'); if (!el) return;
+    el.textContent = 'MIC: ' + diagMic + ' · RECOGNITION: ' + diagRec +
+      ' · HEARD: ' + (diagHeard ? '“' + diagHeard.slice(0, 40) + '”' : '—') +
+      ' · SPOKEN: ' + (diagSpoken ? '“' + diagSpoken.slice(0, 40) + '”' : '—');
+  }
 
   /* ---------- storage ---------- */
   function loadJSON(key, fallback) {
@@ -237,6 +249,8 @@
     };
   }
   var lastResearch = null, lastResearchQuery = '';
+  var pendingPresent = false; // PRESENT button with no briefing yet: research first, auto-present when done
+  var inputLang = 'km-KH'; // YOU SPEAK select: 'km-KH' | 'en-US' (persisted, applied to recognition)
   function runResearch(text) {
     if (!researchBody) return;
     var r = researchFor(text);
@@ -274,6 +288,10 @@
             return '<li><span class="km">' + escapeHtml(n) + '</span>' + (r.nextEn[k] ? '<span class="en">' + escapeHtml(r.nextEn[k]) + '</span>' : '') + '</li>';
           }).join('') + '</ol>' +
           '<p class="fine">Local demo — full live research runs in the Muse panel / chat with Muse.</p>';
+        // PRESENT button pressed with no briefing yet: research done — open the deck now.
+        if (pendingPresent) { pendingPresent = false; openPresentation(buildSlides(lastResearchQuery, r), r.topic); }
+        // Speak the briefing after it is typed (unless a presentation is about to speak its own slides).
+        else if (presentOverlay && presentOverlay.hidden) { speak(r.summary, r.summaryEn); }
       }
     };
     researchTimer = setTimeout(advance, 550);
@@ -343,23 +361,29 @@
       card.classList.add('done');
       if (text) text.textContent = '✓ TikTok manual posting approved — post TikTok ដោយដៃរហូតដល់វា clear។';
       if (okBtn) { okBtn.textContent = '✓ Approved'; okBtn.disabled = true; }
-      if (laterBtn) laterBtn.style.display = 'none';
+      // Reset (was hidden): clicking it un-approves so Later is reachable again.
+      if (laterBtn) { laterBtn.textContent = '↩ Reset'; laterBtn.style.display = ''; }
       if (checkBtn) checkBtn.style.display = '';
     } else {
       card.classList.remove('done');
       if (text) text.textContent = 'TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។';
       if (okBtn) { okBtn.textContent = 'Allow'; okBtn.disabled = false; }
-      if (laterBtn) laterBtn.style.display = '';
+      if (laterBtn) { laterBtn.textContent = 'Later'; laterBtn.style.display = ''; }
       if (checkBtn) checkBtn.style.display = '';
     }
   }
 
-  /* ---------- speech output ---------- */
+  /* ---------- speech output: spoken replies, Khmer mixed with English ---------- */
+  // Cache voices: getVoices() is often empty until voiceschanged fires, so a
+  // first reply could come out silent or in the wrong voice. Cache on load.
+  var cachedVoices = [];
+  function refreshVoices() { try { cachedVoices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || []; } catch (e) { cachedVoices = []; } }
+  if ('speechSynthesis' in window) { try { refreshVoices(); window.speechSynthesis.onvoiceschanged = refreshVoices; } catch (e) {} }
   function speak(km, en) {
     if (!voiceEnabled || voiceMode.value === 'off' || !('speechSynthesis' in window)) return;
     try {
       window.speechSynthesis.cancel();
-      var voices = window.speechSynthesis.getVoices();
+      var voices = cachedVoices.length ? cachedVoices : window.speechSynthesis.getVoices();
       var wantKm = voiceMode.value !== 'en';
       var voice = null;
       if (wantKm) voice = voices.find(function (v) { return /^km/i.test(v.lang); });
@@ -367,6 +391,7 @@
       var text = (wantKm && voice && /^km/i.test(voice.lang)) ? km : (en || km);
       var u = new SpeechSynthesisUtterance(text);
       if (voice) { u.voice = voice; u.lang = voice.lang; }
+      diagSpoken = text; updateVoiceDiag();
       window.speechSynthesis.speak(u);
     } catch (e) {}
   }
@@ -443,6 +468,10 @@
     // Disarm FIRST, before any async callback can restart anything.
     wakeArmed = false;
     voiceEnabled = false;
+    stopMicLevel(); // release the mic stream + level meter
+    presentSavedVoice = null; // a stop must never restore voice via a later presentation close
+    if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC';
+    diagMic = 'off'; diagRec = 'idle'; updateVoiceDiag();
     clearTimeout(awakeTimer);
     clearTimeout(researchTimer);
     closePresentation(); // Stop also closes a running presentation and its speech.
@@ -472,14 +501,56 @@
     var t = $('wakeToggle'); if (t) t.setAttribute('aria-checked', wakeArmed ? 'true' : 'false');
     var ws = $('wakeState'); if (ws) ws.textContent = wakeArmed ? 'ON' : 'OFF';
   }
+  /* Visible listening announcement: every mic/voice entry point must SHOW it is
+     listening (status + mic label) — never a silent no-op. */
+  function announceListening() {
+    setStatus('🎙 listening — speak now…', 'ស្តាប់ហើយ…');
+    var lab = $('micLevelLabel'); if (lab && !micAnalyser) lab.textContent = '○ listening… speak now';
+  }
   function startListening() {
     wakeArmed = true;
     voiceEnabled = true;
     updateVoiceToggle();
     if (micNote) micNote.classList.remove('blocked');
-    if (wakePill) wakePill.textContent = 'WAKE WORD: ON';
+    // Do NOT overwrite the pill here: in standby wakeUp() sets it to LISTENING,
+    // and while already awake it must stay LISTENING (was: always reset to ON).
     if (micNote) micNote.textContent = 'Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, ចុច ALLOW MIC ខាងក្រោម។';
-    if (mode === 'standby') wakeUp(); else startRecognition();
+    if (mode === 'standby') { if (wakePill) wakePill.textContent = 'WAKE WORD: ON'; wakeUp(); } else startRecognition();
+  }
+
+  /* ---------- live mic level: proves Jarvis hears him (ALLOW MIC) ---------- */
+  function startMicLevel(stream) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !stream) return;
+      var ctx = new AC();
+      var src = ctx.createMediaStreamSource(stream);
+      micAnalyser = ctx.createAnalyser(); micAnalyser.fftSize = 256;
+      src.connect(micAnalyser);
+      var data = new Uint8Array(micAnalyser.frequencyBinCount);
+      var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 100); };
+      var tick = function () {
+        if (!micAnalyser) return;
+        try { micAnalyser.getByteTimeDomainData(data); } catch (e) { return; }
+        var peak = 0;
+        for (var i = 0; i < data.length; i++) { var v = Math.abs(data[i] - 128) / 128; if (v > peak) peak = v; }
+        var bar = $('micLevel'); if (bar) bar.style.width = Math.round(Math.min(1, peak * 1.6) * 100) + '%';
+        var lab = $('micLevelLabel');
+        if (lab) lab.textContent = peak > 0.08 ? '● HEARING YOU — level ' + Math.round(peak * 100) + '%' : '○ listening… speak now';
+        micLevelTimer = raf(tick);
+      };
+      tick();
+    } catch (e) {}
+  }
+  function stopMicLevel() {
+    if (micLevelTimer) {
+      try { if (window.cancelAnimationFrame) window.cancelAnimationFrame(micLevelTimer); else clearTimeout(micLevelTimer); } catch (e) {}
+      micLevelTimer = null;
+    }
+    micAnalyser = null;
+    if (micStream) { try { micStream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} micStream = null; }
+    var bar = $('micLevel'); if (bar) bar.style.width = '0%';
+    var lab = $('micLevelLabel'); if (lab) lab.textContent = 'mic off';
   }
 
   /* ---------- speech input: wake word, ON by default, auto-starts ---------- */
@@ -487,15 +558,21 @@
     if (!wakeArmed || !voiceEnabled) return; // stopped / voice off — do not restart
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
+      diagMic = 'unavailable'; diagRec = 'unsupported'; updateVoiceDiag();
       setStatus('browser នេះមិន support SpeechRecognition ទេ — សូមប្រើ Chrome / Android', 'ប្រើ typing');
       if (micNote) micNote.textContent = 'Browser នេះមិន support voice recognition ទេ។ សូមប្រើ Chrome / Android ឬ typing ខាងក្រោម។';
+      // Honest, once — never silently do nothing, and never spam on every restart.
+      if (!srUnsupportedNoted) {
+        srUnsupportedNoted = true;
+        addMessage('jarvis', 'Browser នេះមិន support SpeechRecognition ទេ — Jarvis មិនអាចស្តាប់បានទេ។ សូមប្រើ Chrome / Android សម្រាប់ voice។ Typing ខាងក្រោមដំណើរការធម្មតា។', 'This browser does not support SpeechRecognition — I cannot hear you here. Use Chrome / Android for voice. Typing below works normally.');
+      }
       return;
     }
     if (recognitionRunning) return;
     recognition = new SR();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'km-KH';
+    recognition.lang = inputLang;
     recognition.onresult = function (event) {
       if (!wakeArmed || !voiceEnabled) return; // stopped — ignore late results, do not wake up again
       var finalText = '', interimText = '';
@@ -505,42 +582,67 @@
         else interimText += res[0].transcript;
       }
       var heard = (finalText || interimText).trim();
-      if (heard) lastHeard = heard;
+      if (heard) {
+        lastHeard = heard;
+        diagHeard = heard; updateVoiceDiag();
+        // LIVE interim: show his words in the composer as he speaks, so he SEES Jarvis hears him.
+        if (!finalText && composerInput) composerInput.value = heard;
+        var ml = $('micLevelLabel'); if (ml && interimText) ml.textContent = '● HEARING YOU — “' + heard + '”';
+      }
       var lower = heard.toLowerCase();
       if (mode === 'standby') {
         if (WAKE_WORDS.some(function (w) { return lower.indexOf(w) !== -1; })) {
           var after = heard.replace(/hey\s+jarvis|jarvis/i, '').trim();
           wakeUp();
+          if (composerInput) composerInput.value = '';
           if (after) handleCommand(after);
         }
       } else if (finalText.trim()) {
+        if (composerInput) composerInput.value = '';
         handleCommand(finalText.trim());
       }
     };
     recognition.onerror = function (event) {
       if (!wakeArmed || !voiceEnabled) return; // stopped — do not overwrite the stopped status
+      diagRec = 'error: ' + (event.error || 'unknown'); updateVoiceDiag();
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setStatus('starting listener… — ចុច ALLOW MIC', 'tap ALLOW MIC');
         if (micNote) { micNote.textContent = 'Mic ត្រូវការ permission — ចុច ALLOW MIC ខាងក្រោម។'; micNote.classList.add('blocked'); }
         updateMicVoice();
         if (allowMicBtn) allowMicBtn.style.display = '';
+        // Honest, once — explain exactly how to fix it, and offer typing. Never spam:
+        // recognition restarts on onend, so this error can recur.
+        if (!micDeniedNoted) {
+          micDeniedNoted = true;
+          addMessage('jarvis', 'Mic permission denied — Jarvis មិនអាចស្តាប់បានទេ។ ចុច 🔒 នៅ address bar → Site settings → Microphone → Allow, រួចចុច ALLOW MIC ម្តងទៀត។ ឬ typing ខាងក្រោមបាន។', 'Mic permission denied — I cannot hear you. Click the lock icon in the address bar → Site settings → Microphone → Allow, then click ALLOW MIC again. Or just type below.');
+        }
       } else if (event.error === 'no-speech' || event.error === 'aborted') {
         // ignore, restart below
       } else if (event.error === 'language-not-supported') {
-        recognition.lang = 'en-US';
+        // REAL BREAK (was: set recognition.lang='en-US' on the dead object, then the
+        // onend restart created a NEW recogniser with km-KH again — error loop forever,
+        // Jarvis never listened). Switch the shared inputLang so the restart uses en-US.
+        inputLang = 'en-US';
+        saveJSON('jarvis_lang_mode', 'en');
+        if (langMode) langMode.value = 'en';
+        diagRec = 'error: language-not-supported → en-US'; updateVoiceDiag();
+        if (micNote) micNote.textContent = 'Device នេះមិន support Khmer recognition ទេ — Jarvis ប្តូរទៅ English listening ហើយ។';
       }
     };
     recognition.onend = function () {
       recognitionRunning = false;
+      diagRec = 'idle'; updateVoiceDiag();
       if (wakeArmed && voiceEnabled) setTimeout(startRecognition, 300);
     };
     try {
       recognition.start();
       recognitionRunning = true;
+      diagRec = 'listening'; updateVoiceDiag();
       setStatus('starting listener…', 'ស្តាប់ហើយ…');
       setTimeout(function () { if (wakeArmed && voiceEnabled && mode === 'standby') setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
     } catch (e) {
       recognitionRunning = false;
+      diagRec = 'error: start threw'; updateVoiceDiag();
       if (wakeArmed && voiceEnabled) setTimeout(startRecognition, 800);
     }
   }
@@ -616,6 +718,7 @@
       presentVoiceBtn = $('presentVoiceBtn');
   var presentSlides = [], presentIdx = 0, presentTimer = null, presentPaused = false, presentTypeToken = 0,
       presentAllView = false, presentTermTimer = null;
+  var presentSavedVoice = null; // voice state before the presentation opened — CLOSE restores it, never kills it
   var SLIDE_MS = 9000;
 
   function isPresentRequest(text) {
@@ -707,6 +810,7 @@
   }
   function openPresentation(slides, topicLabel) {
     if (!presentOverlay || !slides || !slides.length) return;
+    presentSavedVoice = { voice: voiceEnabled, wake: wakeArmed }; // CLOSE restores this
     presentSlides = slides; presentIdx = 0; presentPaused = false; presentAllView = false;
     if (presentPauseBtn) presentPauseBtn.textContent = '⏸ PAUSE';
     if (presentKicker) presentKicker.textContent = 'J.A.R.V.I.S. · PRESENTATION — ' + (topicLabel || 'RESEARCH');
@@ -752,17 +856,17 @@
     if (presentVoiceBtn) presentVoiceBtn.textContent = voiceEnabled ? '🔊 VOICE: ON' : '🔇 VOICE: OFF';
   }
   // Presentation controls — bound once at boot (elements exist in the HTML).
-  if (presentPauseBtn) presentPauseBtn.addEventListener('click', function () {
+  if (presentPauseBtn) { markBound('presentPauseBtn'); presentPauseBtn.addEventListener('click', function () {
     if (presentPauseBtn.textContent.indexOf('REPLAY') !== -1) { presentPaused = false; presentPauseBtn.textContent = '⏸ PAUSE'; showSlide(0); return; }
     presentPaused = !presentPaused;
     if (presentPaused) { clearTimeout(presentTimer); try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} presentPauseBtn.textContent = '▶ RESUME'; }
     else { presentPauseBtn.textContent = '⏸ PAUSE'; showSlide(presentIdx); }
-  });
-  if (presentVoiceBtn) presentVoiceBtn.addEventListener('click', function () {
+  }); }
+  if (presentVoiceBtn) { markBound('presentVoiceBtn'); presentVoiceBtn.addEventListener('click', function () {
     voiceEnabled = !voiceEnabled;
     if (!voiceEnabled) { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
     updateVoiceToggle(); updatePresentVoiceBtn();
-  });
+  }); }
   bind('presentPrevBtn', function () { showSlide(presentIdx - 1); });
   bind('presentNextBtn', function () { showSlide(presentIdx + 1); });
   bind('presentAllBtn', function () {
@@ -784,14 +888,24 @@
     }
   });
   bind('presentCloseBtn', function () {
+    // Closing a presentation must NOT kill voice: restore the voice state from before it opened.
+    var saved = presentSavedVoice; presentSavedVoice = null;
     closePresentation();
-    stopAll('Presentation closed — voice off, mic off។');
+    if (saved) {
+      voiceEnabled = saved.voice; wakeArmed = saved.wake;
+      updateVoiceToggle(); updatePresentVoiceBtn();
+      goStandby();
+      if (wakeArmed) startRecognition();
+      if (micNote) micNote.textContent = wakeArmed ? 'Presentation closed — voice restored.' : 'Presentation closed — voice was off, stays off.';
+    } else {
+      goStandby();
+    }
   });
 
   /* ---------- buttons: every one changes visible state immediately ---------- */
-  function bind(id, fn) { var el = $(id); if (el) el.addEventListener('click', fn); }
-  bind('coreBtn', function () { startListening(); });
-  bind('speakBtn', function () { startListening(); });
+  function bind(id, fn) { var el = $(id); if (el) { markBound(id); el.addEventListener('click', fn); } }
+  bind('coreBtn', function () { announceListening(); startListening(); });
+  bind('speakBtn', function () { announceListening(); startListening(); });
   bind('stopBtn', function () {
     stopAll('Stopped — voice off, mic off។ ចុច Speak ដើម្បីចាប់ផ្តើមវិញ។');
   });
@@ -809,19 +923,43 @@
     }
   });
   bind('allowMicBtn', function () {
-    // Explicit mic permission request: re-arm once and start recognition.
-    voiceEnabled = true; wakeArmed = true; updateVoiceToggle();
+    // REAL mic permission request: getUserMedia actually asks the browser, and
+    // the level meter proves live that Jarvis hears him. Never just claim "Mic ready".
+    voiceEnabled = true; wakeArmed = true; micDeniedNoted = false; updateVoiceToggle();
     if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC — requesting…';
-    if (micNote) micNote.textContent = 'Requesting mic permission… ចុច Allow ក្នុង browser prompt។';
-    startRecognition();
-    setTimeout(function () {
-      if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC';
-      var srOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
-      if (wakeArmed && micNote) {
-        micNote.textContent = srOK ? 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។'
-          : 'Browser នេះមិន support SpeechRecognition ទេ — ប្រើ Chrome / Android ឬ typing ខាងក្រោម។';
-      }
-    }, 1500);
+    if (micNote) { micNote.textContent = 'Requesting mic permission… ចុច Allow ក្នុង browser prompt។'; micNote.classList.remove('blocked'); }
+    var done = function () { if (allowMicBtn) allowMicBtn.textContent = '🎤 ALLOW MIC'; };
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        micStream = stream;
+        startMicLevel(stream);
+        diagMic = 'granted'; updateVoiceDiag();
+        if (allowMicBtn) allowMicBtn.textContent = '🎤 MIC READY ✓';
+        if (micNote) micNote.textContent = 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។ Level meter កំពុងដើរ។';
+        setStatus('mic ready — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…');
+        startRecognition();
+        // Do NOT revert the label: MIC READY ✓ stays until Stop / Close. A silent
+        // revert after ~4s was the live-QA failure ("requesting…" then nothing).
+      }).catch(function () {
+        diagMic = 'denied'; updateVoiceDiag();
+        done();
+        var msg = 'Mic permission denied — Jarvis មិនអាចស្តាប់បានទេ។ ចុច 🔒 នៅ address bar → Site settings → Microphone → Allow, រួចចុច ALLOW MIC ម្តងទៀត។ ឬ typing ខាងក្រោមបាន។';
+        if (micNote) { micNote.textContent = msg; micNote.classList.add('blocked'); }
+        setStatus('mic denied — ប្រើ typing', 'ប្រើ typing');
+        addMessage('jarvis', msg, 'Mic permission denied — I cannot hear you. Click the lock icon in the address bar → Site settings → Microphone → Allow, then click ALLOW MIC again. Or just type below.');
+      });
+    } else {
+      // No getUserMedia (old browser / non-secure context): fall back to SpeechRecognition-only.
+      startRecognition();
+      setTimeout(function () {
+        done();
+        var srOK = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+        if (wakeArmed && micNote) {
+          micNote.textContent = srOK ? 'Mic ready — ហៅ “Hey Jarvis” បានហើយ។'
+            : 'Browser នេះមិន support SpeechRecognition ទេ — ប្រើ Chrome / Android ឬ typing ខាងក្រោម។';
+        }
+      }, 1500);
+    }
   });
   bind('closeBtn', function () {
     stopAll('Jarvis closed — voice off, mic off។');
@@ -836,14 +974,30 @@
     goStandby(); startRecognition();
   });
   bind('takeControlBtn', function () {
+    // TAKE CONTROL actually restores voice: VOICE ON, wake word ON, ALL SYSTEMS OPERATIONAL.
+    voiceEnabled = true; wakeArmed = true; micDeniedNoted = false; updateVoiceToggle();
     if (composerInput) composerInput.focus();
+    goStandby(); startRecognition();
     setState('executing');
-    setStatus('take control — អ្នកគ្រប់គ្រងឥឡូវ', 'អ្នកគ្រប់គ្រង');
+    setStatus('take control — voice + wake word restored', 'អ្នកគ្រប់គ្រង');
+    addMessage('jarvis', 'Take control — voice ON, wake word ON, ALL SYSTEMS OPERATIONAL. Jarvis ស្តាប់ហើយ។', 'Take control — voice ON, wake word ON, ALL SYSTEMS OPERATIONAL. Jarvis is listening.');
     setTimeout(function () { goStandby(); }, 3000);
   });
-  bind('qaVoiceBtn', function () { startListening(); if (composerInput) composerInput.focus(); });
+  bind('qaVoiceBtn', function () { announceListening(); startListening(); if (composerInput) composerInput.focus(); });
   bind('qaCalendarBtn', function () {
+    // Open Calendar: scroll the left rail to UPCOMING SCHEDULE and highlight it.
+    var panel = $('panel-schedule');
+    if (panel) {
+      var col = (panel.closest && panel.closest('.col')) || null;
+      if (col) {
+        var top = Math.max(0, (panel.offsetTop || 0) - 12);
+        if (col.scrollTo) col.scrollTo({ top: top, behavior: 'smooth' }); else col.scrollTop = top;
+      } else if (panel.scrollIntoView) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      panel.classList.add('flash');
+      setTimeout(function () { panel.classList.remove('flash'); }, 2500);
+    }
     var sr = $('scanResult'); if (sr) sr.textContent = 'Calendar: tvercv posts 8am · 12:30pm · 7pm, Nov 29 – Dec 12, 2026 — 42 posts។';
+    addMessage('jarvis', 'Calendar tvercv៖ 3 posts / day — 8am, 12:30pm, 7pm, Nov 29 – Dec 12, 2026 — 42 posts ទៅ Facebook KH Finder, LinkedIn, Telegram។', 'tvercv calendar: 3 posts a day — 8am, 12:30pm, 7pm, Nov 29 – Dec 12, 2026 — 42 posts to Facebook KH Finder, LinkedIn and Telegram.');
     setState('planning');
     setTimeout(function () { setState(wakeArmed ? 'listening' : 'stopped'); }, 2500);
   });
@@ -865,8 +1019,13 @@
   });
   bind('qaPresentBtn', function () { handleCommand('Jarvis, research VR and present it to me'); });
   bind('presentBtn', function () {
-    if (!lastResearch) return;
-    openPresentation(buildSlides(lastResearchQuery, lastResearch), lastResearch.topic);
+    if (lastResearch) { openPresentation(buildSlides(lastResearchQuery, lastResearch), lastResearch.topic); return; }
+    // No briefing yet — never a silent no-op: say so in the chat AND start a real
+    // research, then auto-present it when done.
+    pendingPresent = true;
+    setStatus('no briefing yet — researching tvercv…', 'ស្តាប់ហើយ…');
+    addMessage('jarvis', 'No briefing yet — ask Jarvis to research something first. Jarvis កំពុងធ្វើ research អំពី tvercv រួចបើក presentation ឲ្យអ្នក។', 'No briefing yet — ask Jarvis to research something first. Jarvis is researching tvercv now, then opening the presentation for you.');
+    runResearch('research tvercv');
   });
   bind('wakeToggle', function () {
     if (wakeArmed) {
@@ -890,6 +1049,17 @@
     addMessage('jarvis', 'បានហើយ Chyvoin — TikTok manual posting approved, ខ្ញុំ save ជា completed task ហើយ។', 'Done, Chyvoin — TikTok manual posting approved, saved as a completed task.');
   });
   bind('needLaterBtn', function () {
+    if (needState.status === 'approved') {
+      // Reset / undo the approval so Later is reachable again (was a dead end).
+      needState = { status: 'open' };
+      saveJSON('jarvis_need_tiktok', needState);
+      tasks = tasks.filter(function (t) { return t.text !== NEED_TASK_TEXT; });
+      saveJSON('jarvis_tasks', tasks);
+      renderTasks();
+      renderNeed();
+      addMessage('jarvis', 'NEEDS YOU reset — TikTok item ត្រឡប់មកវិញ, អ្នកអាច Allow ឬ Later បាន។', 'NEEDS YOU reset — the TikTok item is back, you can Allow it or snooze it with Later.');
+      return;
+    }
     // Snooze this session only — the card returns on the next visit.
     try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('jarvis_need_tiktok_snoozed', '1'); } catch (e) {}
     needState = { status: 'snoozed', at: Date.now() };
@@ -898,33 +1068,107 @@
   bind('needCheckBtn', function () {
     try { if (typeof window !== 'undefined' && window.open) window.open('https://app.solmarrow.com', '_blank', 'noopener'); } catch (e) {}
   });
-  // Tabs: visual only — switch active tab, show a short status note.
+  // Tabs: scroll the panel into view INSIDE its column (desktop columns scroll
+  // internally inside the 100dvh shell, so a plain anchor jump does not move them),
+  // set the active tab, and show a short status note. COMMAND CENTER scrolls all columns to top.
   document.querySelectorAll('.tab').forEach(function (tab) {
-    tab.addEventListener('click', function () {
+    tab.addEventListener('click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
       document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
       tab.classList.add('active');
+      var href = (tab.getAttribute && tab.getAttribute('href')) || '';
+      if (href === '#hud') {
+        document.querySelectorAll('.col').forEach(function (c) { if (c.scrollTo) c.scrollTo({ top: 0, behavior: 'smooth' }); else c.scrollTop = 0; });
+        if (window.scrollTo) window.scrollTo(0, 0);
+      } else if (href) {
+        var target = document.querySelector(href);
+        if (target) {
+          var col = (target.closest && target.closest('.col')) || null;
+          if (col) {
+            var top = Math.max(0, (target.offsetTop || 0) - 12);
+            if (col.scrollTo) col.scrollTo({ top: top, behavior: 'smooth' }); else col.scrollTop = top;
+          } else if (target.scrollIntoView) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      }
       setStatus(tab.textContent.trim().toLowerCase() + ' — command center', 'ស្តាប់ហើយ…');
       setTimeout(function () { if (wakeArmed) goStandby(); }, 2000);
     });
   });
+  // VOICE REPLY + YOU SPEAK selects: were dead (no handlers; langMode was never
+  // even read). Both now persist, give visible feedback, and actually apply.
+  var langMode = $('langMode');
+  if (voiceMode) { markBound('voiceMode'); voiceMode.addEventListener('change', function () {
+    saveJSON('jarvis_voice_mode', voiceMode.value);
+    var label = { auto: 'Auto (Khmer if available)', km: 'Khmer', en: 'English', off: 'Off (text only)' }[voiceMode.value] || voiceMode.value;
+    setStatus('voice reply: ' + label, 'ស្តាប់ហើយ…');
+    addMessage('jarvis', 'Voice reply ប្តូរទៅ ' + label + ' ហើយ — setting នេះ save ទុកហើយ។', 'Voice reply set to ' + label + ' — saved.');
+    if (voiceMode.value === 'off') { try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {} }
+  }); }
+  if (langMode) { markBound('langMode'); langMode.addEventListener('change', function () {
+    saveJSON('jarvis_lang_mode', langMode.value);
+    inputLang = langMode.value === 'en' ? 'en-US' : 'km-KH';
+    var label = langMode.value === 'en' ? 'English' : 'ខ្មែរ + English';
+    setStatus('you speak: ' + label + ' — mic language updated', 'ស្តាប់ហើយ…');
+    addMessage('jarvis', 'បានហើយ — ខ្ញុំនឹងស្តាប់អ្នកជា ' + label + '។ Mic language ប្តូរហើយ។', 'Got it — I will listen in ' + label + '. Mic language updated.');
+  }); }
+  // ACTIVE TASKS add box (there was no way to add a task except by typing a command).
+  function addTaskFromInput() {
+    var inp = $('taskInput'); if (!inp) return;
+    var text = inp.value.trim(); if (!text) return;
+    inp.value = '';
+    addTask(text);
+    addMessage('jarvis', 'បានហើយ Chyvoin, ខ្ញុំ save task ហើយ៖ ' + text, 'Done, Chyvoin — I saved the task: ' + text);
+  }
+  bind('taskAddBtn', addTaskFromInput);
+  var taskInput = $('taskInput');
+  if (taskInput) { markBound('taskInput'); taskInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') addTaskFromInput(); }); }
   document.querySelectorAll('.quick button').forEach(function (btn) {
     btn.addEventListener('click', function () { handleCommand(btn.getAttribute('data-prompt')); });
   });
-  if (composer) composer.addEventListener('submit', function (e) {
+  if (composer) { markBound('composer'); composer.addEventListener('submit', function (e) {
     e.preventDefault();
     var text = composerInput.value.trim();
     if (!text) return;
     composerInput.value = '';
     handleCommand(text);
-  });
+  }); }
   if ('speechSynthesis' in window) window.speechSynthesis.getVoices();
 
+  // Restore persisted VOICE REPLY / YOU SPEAK settings from previous visits.
+  (function restoreVoiceSettings() {
+    var vm = loadJSON('jarvis_voice_mode', null);
+    if (vm && voiceMode) voiceMode.value = vm;
+    var lm = loadJSON('jarvis_lang_mode', null);
+    if (lm) { inputLang = lm === 'en' ? 'en-US' : 'km-KH'; if (langMode) langMode.value = lm; }
+  })();
   renderMessages();
   renderTasks();
   renderNeed();
   updateVoiceToggle();
+  updateVoiceDiag();
+  // BOOT AUDIT: every control id must exist in the DOM and have a bound handler.
+  // If any is missing, say so in the BOOT OK line instead of claiming "all buttons bound".
+  var bootProblems = (function auditButtons() {
+    var REQUIRED = ['coreBtn', 'speakBtn', 'stopBtn', 'emergencyStopBtn', 'voiceToggleBtn',
+      'allowMicBtn', 'closeBtn', 'reopenBtn', 'takeControlBtn', 'qaVoiceBtn', 'qaCalendarBtn',
+      'qaScanBtn', 'qaPresentBtn', 'presentBtn', 'wakeToggle', 'needOkBtn', 'needLaterBtn',
+      'needCheckBtn', 'presentPrevBtn', 'presentNextBtn', 'presentPauseBtn', 'presentAllBtn',
+      'presentVoiceBtn', 'presentCloseBtn', 'taskAddBtn', 'voiceMode', 'langMode', 'taskInput',
+      'composer', 'composerInput'];
+    var missing = [];
+    var FORM_COVERED = { composerInput: true }; // covered by the composer submit handler
+    REQUIRED.forEach(function (id) {
+      if (!$(id)) missing.push(id + ':missing');
+      else if (!boundIds[id] && !FORM_COVERED[id]) missing.push(id + ':unbound');
+    });
+    return missing;
+  })();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.3-voice-visible · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = bootProblems.length
+    ? 'BOOT OK · build v1.3.4-buttons-fix · WARNING unbound: ' + bootProblems.join(', ')
+    : 'BOOT OK · build v1.3.4-buttons-fix · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');

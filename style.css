@@ -53,9 +53,10 @@ body::before {
 .ok-text { color: var(--emerald); }
 
 /* ---- Frame: container max-width 1440px, px-3 (sm px-4), pb-8 ---- */
+.hud[hidden] { display: none; } /* desktop .hud{display:flex} would otherwise beat the hidden attribute — CLOSE PANEL must actually hide the panel */
 .hud { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 12px 32px; min-height: 100vh; }
 @media (min-width: 640px) { .hud { padding-left: 16px; padding-right: 16px; } }
-/* Wide screens (v1.3.3-voice-visible): at 1440–1920px the 1440px cap left ~240px of
+/* Wide screens (v1.3.4-buttons-fix): at 1440–1920px the 1440px cap left ~240px of
    empty margin on each side and squeezed the centre to ~770px. Let the container
    grow with the viewport so the grid actually fills wide screens. The
    1024px block below (later in the file) still wins for padding-bottom. */
@@ -96,7 +97,7 @@ body::before {
 .col-left { order: 2; }
 .col-right { order: 3; }
 @media (min-width: 1024px) {
-  /* v1.3.2-layout-fix2 structural fix (kept in v1.3.3-voice-visible) for the previous build's stagger.
+  /* v1.3.2-layout-fix2 structural fix (kept in v1.3.4-buttons-fix) for the previous build's stagger.
      Root cause: the three columns were in DOM order centre/left/right and
      desktop placement relied on implicit auto-placement (explicit column
      assignments + order overrides, no named row), combined with align-items: stretch
@@ -248,6 +249,16 @@ body::before {
 .states li.active::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); animation: jarvis-blink 1s ease-in-out infinite; }
 .mic-note { color: var(--cyan-300); font-size: 13px; line-height: 1.6; }
 .mic-note.blocked { color: var(--amber); }
+/* Live mic-level meter (ALLOW MIC): shows Jarvis actually hears you. */
+.mic-meter { height: 8px; background: var(--surface2); border-radius: 4px; overflow: hidden; margin-top: 10px; }
+.mic-meter i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--emerald), var(--accent)); transition: width 0.08s linear; }
+.mic-level-label { font-family: var(--mono); font-size: 11px; color: var(--dim); margin: 4px 0 0; }
+/* VOICE DIAGNOSTIC line: shows exactly where voice breaks instead of silence. */
+.voice-diag { font-family: var(--mono); font-size: 11px; color: var(--dim); line-height: 1.6; margin: 8px 0 0; word-break: break-word; }
+/* Schedule flash (Open Calendar scrolls here + highlights it). clip-path on .panel
+   clips box-shadow, so highlight with border + background instead. */
+.panel { transition: border-color 0.3s ease, background-color 0.3s ease; }
+.panel.flash { border-color: var(--accent); background: rgba(6, 182, 212, 0.18); }
 .diag { margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; text-align: left; }
 .diag div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid rgba(22, 64, 94, 0.6); padding-bottom: 6px; }
 .diag dt { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--dim); }
@@ -334,6 +345,11 @@ button.voice-off { color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.6
 .tasks li.done span { text-decoration: line-through; opacity: 0.55; }
 .tasks li span { flex: 1; }
 .tasks li button { padding: 4px 8px; font-size: 13px; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--accent); cursor: pointer; }
+.task-add { display: flex; gap: 8px; margin: 10px 0 0; }
+.task-add input { flex: 1; min-width: 0; font-size: 14px; font-family: var(--sans); background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; }
+.task-add input:focus { border-color: var(--accent); outline: none; }
+.task-add button { flex: 0 0 auto; border-radius: 10px; border: 1px solid var(--accent); background: rgba(6, 182, 212, 0.15); color: var(--cyan-100); font-family: var(--hud); font-size: 11px; letter-spacing: 0.1em; padding: 9px 14px; cursor: pointer; }
+.task-add button:hover { background: rgba(6, 182, 212, 0.28); }
 .task-hint { color: var(--dim); font-size: 13px; margin: 10px 0 0; }
 .ops { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .ops li { display: flex; gap: 8px; align-items: center; font-size: 13px; }
@@ -386,18 +402,19 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
   .closed-bar { width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
 }
 
-/* ---- Short viewports (v1.3.3-voice-visible): at 800-900px height the AI CORE
-   panel (~550px) ate the whole centre column, so AI VOICE dropped below the
-   fold — at 1920x855 only its header was visible at the bottom edge, its
-   controls hidden inside the centre column's internal scroll. Compact hard
-   at short heights so AI CORE + the whole AI VOICE panel fit the first screen.
-   Height budget at 855px: chrome (topbar ~52 + tabs ~37 + stage margin 8 +
-   footer ~29 + foot-note ~21 + hud padding-bottom 8) ≈ 155 → stage ≈ 700px.
-   AI CORE ≈ 390-425 (core 124px, diag reflowed to 4 columns = 2 rows) +
-   gap 10 + AI VOICE ≈ 250 ≈ 650-685 ≤ 700. Desktop ≥1024px only; mobile
-   (<1024px) untouched, 1024px 3-column breakpoint unchanged. */
-@media (min-width: 1024px) and (max-height: 900px) {
-  .hud { padding-bottom: 8px; }
+/* ---- Short viewports (v1.3.4-buttons-fix): v1.3.3 compacted only at
+   max-height: 900px — but the user's live viewport is 911px, so NO compaction
+   applied at all (full-size core ~580px + voice ~285px > ~768px stage) and
+   AI VOICE dropped below the fold. Root cause, not a margin error.
+   Two tiers now: ≤1020px aggressive, ≤900px extra-tight.
+   Height budget at 911px (tier ≤1020): chrome (topbar ~48 + tabs ~35 +
+   stage margin 8 + footer ~40 + hud padding 6) ≈ 137 → stage ≈ 774px.
+   AI CORE ≈ 365 (core 110px, diag 4-col = 2 rows) + gap 10 + AI VOICE ≈ 250
+   ≈ 625 ≤ 774. At 855px stage ≈ 718, still fits with ~90px headroom.
+   Desktop ≥1024px only; mobile (<1024px) untouched, 1024px 3-column
+   breakpoint unchanged. */
+@media (min-width: 1024px) and (max-height: 1020px) {
+  .hud { padding-bottom: 6px; }
   .topbar { padding-top: 6px; }
   .tabs { margin-top: 6px; }
   .stage { margin-top: 8px; gap: 10px; }
@@ -406,38 +423,39 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
   .foot-note { margin-top: 2px; }
   .panel { padding: 10px; }
   .panel-head { padding-bottom: 4px; margin-bottom: 6px; }
-  /* AI CORE: circle 180 -> 124px, tighter lines, diagnostics reflowed 2-col -> 4-col (2 rows). */
-  .core-wrap { width: 124px; height: 124px; margin: 2px auto; --orbit-r: 62px; }
+  /* AI CORE: circle 180 -> 110px, tighter lines, diagnostics reflowed 2-col -> 4-col (2 rows). */
+  .core-wrap { width: 110px; height: 110px; margin: 2px auto; --orbit-r: 55px; }
   .core-halo { inset: -10px; }
   .core-sweep { inset: 4px; }
   .core-inner { gap: 2px; }
-  .core-label { font-size: 18px; }
+  .core-label { font-size: 16px; }
   .core-sub { font-size: 10px; }
   .core-ver { font-size: 11px; }
-  .status-text { font-size: 12px; margin-top: 4px; }
-  .khmer-line { font-size: 14px; margin-top: 0; }
-  .eq { height: 14px; margin: 4px 0 2px; }
+  .status-text { font-size: 11px; margin-top: 3px; }
+  .khmer-line { font-size: 13px; margin-top: 0; }
+  .eq { height: 12px; margin: 3px 0 2px; }
   .eq span { animation-name: jarvis-eq-short; }
-  .states { margin: 4px 0; gap: 6px; }
-  .mic-note { font-size: 12px; line-height: 1.45; }
-  .diag { grid-template-columns: repeat(4, 1fr); gap: 4px 12px; }
-  .diag div { padding-bottom: 3px; }
+  .states { margin: 3px 0; gap: 6px; }
+  .mic-note { font-size: 12px; line-height: 1.35; }
+  .diag { grid-template-columns: repeat(4, 1fr); gap: 3px 12px; }
+  .diag div { padding-bottom: 2px; }
   .diag dt { font-size: 10px; }
-  .diag dd { font-size: 12px; }
-  .status-line { margin-top: 6px; }
-  .status-pill { font-size: 11px; padding: 4px 8px; }
-  .core-panel .fine { font-size: 11px; line-height: 1.4; margin-top: 4px; }
-  /* AI VOICE: shorter buttons, compact toggle/selects/close. */
-  .voice-grid button { min-height: 40px; padding: 8px 6px; }
-  .wake-row { margin-top: 8px; }
-  .wake-toggle { width: 48px; height: 28px; flex-basis: 48px; }
-  .wake-toggle .knob { width: 20px; height: 20px; top: 3px; left: 3px; }
+  .diag dd { font-size: 11px; }
+  .status-line { margin-top: 5px; }
+  .status-pill { font-size: 11px; padding: 3px 7px; }
+  .core-panel .fine { font-size: 11px; line-height: 1.35; margin-top: 3px; }
+  /* AI VOICE: shorter buttons, compact toggle/selects/close — whole panel must fit. */
+  .mic-meter { margin-top: 6px; }
+  .voice-grid button { min-height: 36px; padding: 6px; }
+  .wake-row { margin-top: 6px; }
+  .wake-toggle { width: 48px; height: 26px; flex-basis: 48px; }
+  .wake-toggle .knob { width: 18px; height: 18px; top: 3px; left: 3px; }
   .wake-toggle[aria-checked="true"] .knob { left: 23px; }
-  .select-row { margin-top: 8px; }
-  .select-row label { gap: 4px; }
-  .select-row select { padding: 8px; }
-  .close-panel { min-height: 40px; margin-top: 8px; }
-  .present-btn { min-height: 40px; }
+  .select-row { margin-top: 6px; }
+  .select-row label { gap: 3px; }
+  .select-row select { padding: 6px 8px; font-size: 13px; }
+  .close-panel { min-height: 36px; margin-top: 6px; }
+  .present-btn { min-height: 36px; }
   /* Left rail: smaller gauge + tighter rows so OVERVIEW + CHANNELS + SCHEDULE fit. */
   .gauge { flex-basis: 48px; }
   .gauge svg { width: 48px; height: 48px; }
@@ -448,19 +466,34 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
   .status-rows li { font-size: 12px; }
   .sched-rows { gap: 6px; }
   .sched-rows li { font-size: 12px; }
-  .col-left .fine, .col-right .fine { font-size: 11px; margin-top: 4px; }
+  .col-left .fine, .col-right .fine { font-size: 11px; margin-top: 3px; }
   /* Right rail: tighter rows so NEEDS YOU is fully visible, not clipped at the edge. */
   .qa button { padding: 8px; }
   .qa button small { margin-top: 1px; }
-  .tasks li { padding: 8px 10px; }
+  .tasks li { padding: 7px 10px; }
+  .task-add { margin-top: 8px; }
   .ops { gap: 6px; }
   .ops li { font-size: 12px; }
   .need-card { padding: 10px; }
-  .need-actions { margin-top: 8px; }
+  .need-actions { margin-top: 6px; }
   .emergency-btn { min-height: 44px; }
-  .take-control { min-height: 40px; }
+  .take-control { min-height: 36px; }
 }
-@keyframes jarvis-eq-short { from { height: 3px; } to { height: 14px; } }
+/* Extra-tight tier for ≤900px heights: core 96px, even shorter controls. */
+@media (min-width: 1024px) and (max-height: 900px) {
+  .panel { padding: 8px; }
+  .core-wrap { width: 96px; height: 96px; --orbit-r: 48px; }
+  .core-label { font-size: 15px; }
+  .eq { height: 10px; }
+  .voice-grid button { min-height: 34px; }
+  .wake-toggle { width: 44px; height: 24px; flex-basis: 44px; }
+  .wake-toggle .knob { width: 16px; height: 16px; }
+  .wake-toggle[aria-checked="true"] .knob { left: 20px; }
+  .close-panel { min-height: 34px; }
+  .present-btn { min-height: 34px; }
+  .diag { gap: 2px 10px; }
+}
+@keyframes jarvis-eq-short { from { height: 3px; } to { height: 12px; } }
 
 /* ---- Presentation mode: full-screen overlay, one slide at a time, NO scroll ---- */
 .present-overlay[hidden] { display: none; }
