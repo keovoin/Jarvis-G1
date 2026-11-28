@@ -148,13 +148,19 @@
     setStatus(wakeArmed ? 'standby — ហៅ “Hey Jarvis”…' : 'stopped — ចុច Speak ដើម្បីចាប់ផ្តើមវិញ', wakeArmed ? 'ស្តាប់ហើយ…' : 'ឈប់ហើយ');
   }
   function wakeUp() {
+    // Do not repeat the same greeting over and over: if the last Jarvis message
+    // is already this greeting, just switch to listening without adding/speaking it again.
+    var greetingKm = 'បាទ Chyvoin, ខ្ញុំនៅទីនេះ — អ្នកចង់ឲ្យខ្ញុំធ្វើអ្វី?';
+    var last = messages.length ? messages[messages.length - 1] : null;
     mode = 'awake';
     clearTimeout(awakeTimer);
     wakePill.textContent = 'WAKE WORD: LISTENING';
     setStatus('wake ហើយ — និយាយ command របស់អ្នក…', 'ខ្ញុំស្តាប់…');
-    var r = { km: 'បាទ Chyvoin, ខ្ញុំនៅទីនេះ — អ្នកចង់ឲ្យខ្ញុំធ្វើអ្វី?', en: 'Yes, Chyvoin — I am here. What would you like me to do?' };
-    addMessage('jarvis', r.km, r.en);
-    speak(r.km, r.en);
+    if (!last || last.who !== 'jarvis' || last.km !== greetingKm) {
+      var r = { km: greetingKm, en: 'Yes, Chyvoin — I am here. What would you like me to do?' };
+      addMessage('jarvis', r.km, r.en);
+      speak(r.km, r.en);
+    }
     awakeTimer = setTimeout(goStandby, 15000);
   }
 
@@ -200,7 +206,7 @@
       if (!wakeArmed) return;
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setStatus('starting listener… — tap លើ panel ម្តង រួចចុច Allow mic', 'tap ម្តង');
-        micNote.textContent = 'Mic ត្រូវការ permission — tap លើ panel ម្តង រួចចុច Allow mic។ Wake word នៅតែ armed, មិនបិទទេ។';
+        micNote.textContent = 'Mic ត្រូវការ permission — tap លើ panel ម្តង រួចចុច Allow mic។';
       } else if (event.error === 'no-speech' || event.error === 'aborted') {
         // ignore, restart below
       } else if (event.error === 'language-not-supported') {
