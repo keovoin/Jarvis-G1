@@ -173,6 +173,7 @@
     recognition.interimResults = true;
     recognition.lang = 'km-KH';
     recognition.onresult = function (event) {
+      if (!wakeArmed) return; // stopped — ignore late results, do not wake up again
       var finalText = '';
       var interimText = '';
       for (var i = event.resultIndex; i < event.results.length; i++) {
@@ -195,6 +196,8 @@
     };
     recognition.onerror = function (event) {
       // Stay armed only if the user has not pressed Stop. Browser may block mic until one tap.
+      // After Stop, do not overwrite the "stopped" status — that made Stop look like it restarted.
+      if (!wakeArmed) return;
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
         setStatus('starting listener… — tap លើ panel ម្តង រួចចុច Allow mic', 'tap ម្តង');
         micNote.textContent = 'Mic ត្រូវការ permission — tap លើ panel ម្តង រួចចុច Allow mic។ Wake word នៅតែ armed, មិនបិទទេ។';
@@ -213,7 +216,9 @@
       recognition.start();
       recognitionRunning = true;
       setStatus('starting listener…', 'ស្តាប់ហើយ…');
-      setTimeout(function () { if (mode === 'standby') setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
+      // Bug found 2026-11-28: this timeout overwrote the "stopped" status 1.5s after Stop,
+      // so Stop looked like it did not stop. Guard it with wakeArmed.
+      setTimeout(function () { if (wakeArmed && mode === 'standby') setStatus('standby — ហៅ “Hey Jarvis”…', 'ស្តាប់ហើយ…'); }, 1500);
     } catch (e) {
       // start() can throw if called too soon; onend / tap will re-arm — only if still armed.
       recognitionRunning = false;
