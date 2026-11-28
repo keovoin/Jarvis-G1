@@ -34,6 +34,14 @@
   var messages = loadJSON('jarvis_messages', []);
   var tasks = loadJSON('jarvis_tasks', []);
 
+  /* ---------- NEEDS YOU: TikTok review (real, persisted) ---------- */
+  var NEED_TASK_TEXT = 'TikTok manual posting approved';
+  var needState = loadJSON('jarvis_need_tiktok', { status: 'open' }); // 'open' | 'approved' | 'snoozed'
+  function isNeedSnoozed() {
+    // Snooze is session-only: hidden for this tab session, back on the next visit.
+    try { return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('jarvis_need_tiktok_snoozed') === '1'; } catch (e) { return false; }
+  }
+
   /* ---------- state machine + signal label ---------- */
   var STATES = ['listening', 'thinking', 'planning', 'executing', 'stopped'];
   function setState(state) {
@@ -321,6 +329,29 @@
     tasks.push({ text: text, done: false, at: Date.now() });
     saveJSON('jarvis_tasks', tasks);
     renderTasks();
+  }
+
+  /* NEEDS YOU card states: open (default) / approved (persisted, done state) /
+     snoozed (hidden for this session only, returns next visit). */
+  function renderNeed() {
+    var panel = $('needPanel'), card = $('needCard'), text = $('needText'),
+        okBtn = $('needOkBtn'), laterBtn = $('needLaterBtn'), checkBtn = $('needCheckBtn');
+    if (!panel || !card) return;
+    if (needState.status === 'snoozed' || isNeedSnoozed()) { panel.style.display = 'none'; return; }
+    panel.style.display = '';
+    if (needState.status === 'approved') {
+      card.classList.add('done');
+      if (text) text.textContent = '✓ TikTok manual posting approved — post TikTok ដោយដៃរហូតដល់វា clear។';
+      if (okBtn) { okBtn.textContent = '✓ Approved'; okBtn.disabled = true; }
+      if (laterBtn) laterBtn.style.display = 'none';
+      if (checkBtn) checkBtn.style.display = '';
+    } else {
+      card.classList.remove('done');
+      if (text) text.textContent = 'TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។';
+      if (okBtn) { okBtn.textContent = 'Allow'; okBtn.disabled = false; }
+      if (laterBtn) laterBtn.style.display = '';
+      if (checkBtn) checkBtn.style.display = '';
+    }
   }
 
   /* ---------- speech output ---------- */
@@ -846,8 +877,27 @@
       goStandby(); startRecognition();
     }
   });
-  bind('needOkBtn', function () { var el = document.querySelector('.need'); if (el) el.textContent = 'Noted — TikTok manual posting, approved។'; });
-  bind('needLaterBtn', function () { var el = document.querySelector('.need'); if (el) el.textContent = 'Later — នឹងរំលឹកអ្នកម្ដងទៀត។'; });
+  bind('needOkBtn', function () {
+    if (needState.status === 'approved') return; // already approved — no duplicate task
+    needState = { status: 'approved', at: Date.now() };
+    saveJSON('jarvis_need_tiktok', needState);
+    if (!tasks.some(function (t) { return t.text === NEED_TASK_TEXT; })) {
+      tasks.push({ text: NEED_TASK_TEXT, done: true, at: Date.now() });
+      saveJSON('jarvis_tasks', tasks);
+    }
+    renderTasks();
+    renderNeed();
+    addMessage('jarvis', 'បានហើយ Chyvoin — TikTok manual posting approved, ខ្ញុំ save ជា completed task ហើយ។', 'Done, Chyvoin — TikTok manual posting approved, saved as a completed task.');
+  });
+  bind('needLaterBtn', function () {
+    // Snooze this session only — the card returns on the next visit.
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.setItem('jarvis_need_tiktok_snoozed', '1'); } catch (e) {}
+    needState = { status: 'snoozed', at: Date.now() };
+    renderNeed();
+  });
+  bind('needCheckBtn', function () {
+    try { if (typeof window !== 'undefined' && window.open) window.open('https://app.solmarrow.com', '_blank', 'noopener'); } catch (e) {}
+  });
   // Tabs: visual only — switch active tab, show a short status note.
   document.querySelectorAll('.tab').forEach(function (tab) {
     tab.addEventListener('click', function () {
@@ -871,9 +921,10 @@
 
   renderMessages();
   renderTasks();
+  renderNeed();
   updateVoiceToggle();
   var bootNote = $('jsError');
-  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.2-layout-fix2 · no JS errors · all buttons bound';
+  if (bootNote && !bootNote.textContent) bootNote.textContent = 'BOOT OK · build v1.3.3-voice-visible · no JS errors · all buttons bound';
   goStandby();
   setStatus('starting listener…', 'ស្តាប់ហើយ…');
   setState('listening');

@@ -55,7 +55,7 @@ body::before {
 /* ---- Frame: container max-width 1440px, px-3 (sm px-4), pb-8 ---- */
 .hud { position: relative; z-index: 1; max-width: 1440px; margin: 0 auto; padding: 0 12px 32px; min-height: 100vh; }
 @media (min-width: 640px) { .hud { padding-left: 16px; padding-right: 16px; } }
-/* Wide screens (v1.3.2-layout-fix2): at 1440–1920px the 1440px cap left ~240px of
+/* Wide screens (v1.3.3-voice-visible): at 1440–1920px the 1440px cap left ~240px of
    empty margin on each side and squeezed the centre to ~770px. Let the container
    grow with the viewport so the grid actually fills wide screens. The
    1024px block below (later in the file) still wins for padding-bottom. */
@@ -96,7 +96,7 @@ body::before {
 .col-left { order: 2; }
 .col-right { order: 3; }
 @media (min-width: 1024px) {
-  /* v1.3.2-layout-fix2 — REAL structural fix for the previous build's stagger.
+  /* v1.3.2-layout-fix2 structural fix (kept in v1.3.3-voice-visible) for the previous build's stagger.
      Root cause: the three columns were in DOM order centre/left/right and
      desktop placement relied on implicit auto-placement (explicit column
      assignments + order overrides, no named row), combined with align-items: stretch
@@ -340,6 +340,8 @@ button.voice-off { color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.6
 .ops li span:first-child { flex: 0 0 150px; }
 .ops .bar { flex: 1; }
 .need-card { border: 1px solid rgba(245, 158, 11, 0.5); background: rgba(245, 158, 11, 0.05); border-radius: 14px; padding: 12px; }
+.need-card.done .need { opacity: 0.55; }
+.need-actions button:disabled { opacity: 0.65; cursor: default; }
 .need { font-size: 13px; line-height: 1.6; margin: 0; }
 .need-actions { display: flex; gap: 8px; margin-top: 10px; }
 .need-actions button { border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
@@ -383,6 +385,82 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 1px s
   .composer input { flex-basis: 100%; }
   .closed-bar { width: calc(100% - 20px); flex-wrap: wrap; justify-content: center; }
 }
+
+/* ---- Short viewports (v1.3.3-voice-visible): at 800-900px height the AI CORE
+   panel (~550px) ate the whole centre column, so AI VOICE dropped below the
+   fold — at 1920x855 only its header was visible at the bottom edge, its
+   controls hidden inside the centre column's internal scroll. Compact hard
+   at short heights so AI CORE + the whole AI VOICE panel fit the first screen.
+   Height budget at 855px: chrome (topbar ~52 + tabs ~37 + stage margin 8 +
+   footer ~29 + foot-note ~21 + hud padding-bottom 8) ≈ 155 → stage ≈ 700px.
+   AI CORE ≈ 390-425 (core 124px, diag reflowed to 4 columns = 2 rows) +
+   gap 10 + AI VOICE ≈ 250 ≈ 650-685 ≤ 700. Desktop ≥1024px only; mobile
+   (<1024px) untouched, 1024px 3-column breakpoint unchanged. */
+@media (min-width: 1024px) and (max-height: 900px) {
+  .hud { padding-bottom: 8px; }
+  .topbar { padding-top: 6px; }
+  .tabs { margin-top: 6px; }
+  .stage { margin-top: 8px; gap: 10px; }
+  .col { gap: 10px; }
+  .foot { margin-top: 6px; padding-top: 6px; }
+  .foot-note { margin-top: 2px; }
+  .panel { padding: 10px; }
+  .panel-head { padding-bottom: 4px; margin-bottom: 6px; }
+  /* AI CORE: circle 180 -> 124px, tighter lines, diagnostics reflowed 2-col -> 4-col (2 rows). */
+  .core-wrap { width: 124px; height: 124px; margin: 2px auto; --orbit-r: 62px; }
+  .core-halo { inset: -10px; }
+  .core-sweep { inset: 4px; }
+  .core-inner { gap: 2px; }
+  .core-label { font-size: 18px; }
+  .core-sub { font-size: 10px; }
+  .core-ver { font-size: 11px; }
+  .status-text { font-size: 12px; margin-top: 4px; }
+  .khmer-line { font-size: 14px; margin-top: 0; }
+  .eq { height: 14px; margin: 4px 0 2px; }
+  .eq span { animation-name: jarvis-eq-short; }
+  .states { margin: 4px 0; gap: 6px; }
+  .mic-note { font-size: 12px; line-height: 1.45; }
+  .diag { grid-template-columns: repeat(4, 1fr); gap: 4px 12px; }
+  .diag div { padding-bottom: 3px; }
+  .diag dt { font-size: 10px; }
+  .diag dd { font-size: 12px; }
+  .status-line { margin-top: 6px; }
+  .status-pill { font-size: 11px; padding: 4px 8px; }
+  .core-panel .fine { font-size: 11px; line-height: 1.4; margin-top: 4px; }
+  /* AI VOICE: shorter buttons, compact toggle/selects/close. */
+  .voice-grid button { min-height: 40px; padding: 8px 6px; }
+  .wake-row { margin-top: 8px; }
+  .wake-toggle { width: 48px; height: 28px; flex-basis: 48px; }
+  .wake-toggle .knob { width: 20px; height: 20px; top: 3px; left: 3px; }
+  .wake-toggle[aria-checked="true"] .knob { left: 23px; }
+  .select-row { margin-top: 8px; }
+  .select-row label { gap: 4px; }
+  .select-row select { padding: 8px; }
+  .close-panel { min-height: 40px; margin-top: 8px; }
+  .present-btn { min-height: 40px; }
+  /* Left rail: smaller gauge + tighter rows so OVERVIEW + CHANNELS + SCHEDULE fit. */
+  .gauge { flex-basis: 48px; }
+  .gauge svg { width: 48px; height: 48px; }
+  .readouts { gap: 5px; }
+  .readout dt { font-size: 12px; margin-bottom: 1px; }
+  .readout dd .mono { font-size: 12px; }
+  .status-rows { gap: 6px; }
+  .status-rows li { font-size: 12px; }
+  .sched-rows { gap: 6px; }
+  .sched-rows li { font-size: 12px; }
+  .col-left .fine, .col-right .fine { font-size: 11px; margin-top: 4px; }
+  /* Right rail: tighter rows so NEEDS YOU is fully visible, not clipped at the edge. */
+  .qa button { padding: 8px; }
+  .qa button small { margin-top: 1px; }
+  .tasks li { padding: 8px 10px; }
+  .ops { gap: 6px; }
+  .ops li { font-size: 12px; }
+  .need-card { padding: 10px; }
+  .need-actions { margin-top: 8px; }
+  .emergency-btn { min-height: 44px; }
+  .take-control { min-height: 40px; }
+}
+@keyframes jarvis-eq-short { from { height: 3px; } to { height: 14px; } }
 
 /* ---- Presentation mode: full-screen overlay, one slide at a time, NO scroll ---- */
 .present-overlay[hidden] { display: none; }

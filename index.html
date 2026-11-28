@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.3.2-layout-fix2">
+<link rel="stylesheet" href="style.css?v=v1.3.3-voice-visible">
 </head>
 <body>
 <div class="hud" id="hud">
@@ -113,7 +113,7 @@
             <span class="core-inner">
               <span class="core-label">JARVIS</span>
               <span class="core-sub">AI CORE</span>
-              <span class="core-ver" id="coreSub">v1.3.2 · ស្តាប់ហើយ…</span>
+              <span class="core-ver" id="coreSub">v1.3.3 · ស្តាប់ហើយ…</span>
             </span>
           </button>
         </div>
@@ -242,12 +242,13 @@
         </ul>
       </section>
 
-      <section class="panel" aria-label="Needs you">
+      <section class="panel" id="needPanel" aria-label="Needs you">
         <div class="panel-head"><h2 class="panel-title">NEEDS YOU</h2></div>
-        <div class="need-card">
-          <p class="need">TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។</p>
+        <div class="need-card" id="needCard">
+          <p class="need" id="needText">TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។</p>
           <div class="need-actions">
             <button type="button" id="needOkBtn" class="btn-allow-amber">Allow</button>
+            <button type="button" id="needCheckBtn" title="Open SolMarrow in a new tab to check the TikTok review status">↗ Check SolMarrow</button>
             <button type="button" id="needLaterBtn">Later</button>
           </div>
         </div>
@@ -267,7 +268,7 @@
     <span>LOCAL STORAGE — MEMORY <span id="msgCount">0</span> ENTRIES</span>
     <span>SESSION UPTIME — <span id="footUptime">00:00:00</span></span>
   </footer>
-  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.2-layout-fix2</p>
+  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.3-voice-visible</p>
   <p class="fine" id="jsError" role="alert"></p>
 </div>
 
@@ -319,6 +320,6 @@ window.addEventListener('error', function (e) {
   if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
 });
 </script>
-<script src="app.js?v=v1.3.2-layout-fix2"></script>
+<script src="app.js?v=v1.3.3-voice-visible"></script>
 </body>
 </html>
