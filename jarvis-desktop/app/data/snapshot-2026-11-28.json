@@ -1,0 +1,1389 @@
+{
+  "fetched_at_utc": "2026-11-28T13:21:14.664423+00:00",
+  "fetched_at_bangkok": "2026-11-28T20:21:14.664423+07:00",
+  "mcp": {
+    "url": "https://lorvath.com/mcp/player",
+    "server": "lorvath-player v1.0.0",
+    "scopes": "game.read game.control inventory.manage inventory.sell craft.execute market.manage trade.manage social.write guild.manage progression.spend account.manage"
+  },
+  "account": {
+    "ok": true,
+    "data": {
+      "account": 3091970,
+      "grant": {
+        "id": "1261d95c-46c8-427c-a5bc-17aa795baab9",
+        "scopes": [
+          "game.read",
+          "game.control",
+          "inventory.manage",
+          "inventory.sell",
+          "craft.execute",
+          "market.manage",
+          "trade.manage",
+          "social.write",
+          "guild.manage",
+          "progression.spend",
+          "account.manage"
+        ],
+        "characters": [
+          38209
+        ],
+        "expires": null,
+        "neverExpires": true
+      },
+      "characters": [
+        {
+          "id": 38209,
+          "slot": 0,
+          "name": "JUNIPER",
+          "cls": "DK",
+          "gender": "male",
+          "level": 400,
+          "gear": [
+            {
+              "slot": 6,
+              "id": 5648,
+              "plus": 0,
+              "exc": 4
+            },
+            {
+              "slot": 4,
+              "id": 4624,
+              "plus": 0,
+              "exc": 32
+            },
+            {
+              "slot": 2,
+              "id": 3600,
+              "plus": 0,
+              "exc": 48
+            },
+            {
+              "slot": 3,
+              "id": 4112,
+              "plus": 0,
+              "exc": 16,
+              "excRanks": 4096
+            },
+            {
+              "slot": 5,
+              "id": 5136,
+              "plus": 0,
+              "exc": 16
+            },
+            {
+              "slot": 0,
+              "id": 17,
+              "plus": 0,
+              "exc": 48,
+              "excRanks": 65536
+            },
+            {
+              "slot": 10,
+              "id": 6679,
+              "plus": 0,
+              "exc": 32
+            },
+            {
+              "slot": 11,
+              "id": 6678,
+              "plus": 0,
+              "exc": 16
+            }
+          ]
+        }
+      ],
+      "servers": [
+        "webmu-1",
+        "webmu-2",
+        "webmu-3",
+        "webmu-4",
+        "webmu-5",
+        "webmu-6",
+        "webmu-7"
+      ]
+    }
+  },
+  "recipes": {
+    "ok": true,
+    "data": [
+      {
+        "id": "bless",
+        "name": "Jewel of Bless",
+        "group": "refine",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Bless",
+          "one worn piece below +6"
+        ],
+        "output": "the piece, one level higher",
+        "rules": {
+          "kind": "refine",
+          "jewels": [
+            {
+              "id": 7181,
+              "count": 1
+            }
+          ],
+          "worn": {
+            "belowPlus": 6
+          },
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 1
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "soul",
+        "name": "Jewel of Soul",
+        "group": "refine",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Soul",
+          "one worn piece below +9"
+        ],
+        "output": "the piece, one level higher \u2014 up to +9, where jewels stop",
+        "rules": {
+          "kind": "refine",
+          "jewels": [
+            {
+              "id": 7182,
+              "count": 1
+            }
+          ],
+          "worn": {
+            "belowPlus": 9
+          },
+          "odds": 0.4,
+          "fail": "soulLaw",
+          "feeStep": 1
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "life",
+        "name": "Jewel of Life",
+        "group": "refine",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Life",
+          "one weapon, armor piece, shield, or wings below option +28"
+        ],
+        "output": "the piece, one option level higher \u2014 up to +28",
+        "rules": {
+          "kind": "refine",
+          "jewels": [
+            {
+              "id": 7184,
+              "count": 1
+            }
+          ],
+          "worn": {
+            "belowOpt": 7
+          },
+          "odds": 0.4,
+          "fail": "lifeLaw",
+          "feeStep": 1
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "ladder",
+        "name": "Tiered Refine Ladder",
+        "group": "refine",
+        "status": "locked",
+        "inputs": [
+          "the jewel for the step",
+          "ores and tier stones per gear tier",
+          "optionally a Scroll of Hope (+5%) or Dragon Scroll (+10%)"
+        ],
+        "output": "the piece, one level higher",
+        "missing": [
+          "Iron Ore",
+          "Moonstone",
+          "Sunstone",
+          "Mithril Fragment",
+          "the tier crafting stones (16:215-505)",
+          "Scroll of Hope",
+          "Dragon Scroll",
+          "every input is mined and this world has no mining loop; unlock law 1"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up10",
+        "name": "Item Upgrade +10",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Jewel of Bless",
+          "1x Jewel of Soul",
+          "one worn piece at exactly +9"
+        ],
+        "output": "the piece at +10",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 1
+            },
+            {
+              "id": 7182,
+              "count": 1
+            }
+          ],
+          "worn": {
+            "exactPlus": 9
+          },
+          "odds": 0.7,
+          "fail": "levelDown",
+          "feeStep": 1,
+          "fee": 500000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up11",
+        "name": "Item Upgrade +11",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "2x Jewel of Bless",
+          "2x Jewel of Soul",
+          "one worn piece at exactly +10"
+        ],
+        "output": "the piece at +11",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 2
+            },
+            {
+              "id": 7182,
+              "count": 2
+            }
+          ],
+          "worn": {
+            "exactPlus": 10
+          },
+          "odds": 0.6,
+          "fail": "levelDown",
+          "feeStep": 2,
+          "fee": 1000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up12",
+        "name": "Item Upgrade +12",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "3x Jewel of Bless",
+          "3x Jewel of Soul",
+          "one worn piece at exactly +11"
+        ],
+        "output": "the piece at +12",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 3
+            },
+            {
+              "id": 7182,
+              "count": 3
+            }
+          ],
+          "worn": {
+            "exactPlus": 11
+          },
+          "odds": 0.5,
+          "fail": "levelDown",
+          "feeStep": 3,
+          "fee": 1500000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up13",
+        "name": "Item Upgrade +13",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "4x Jewel of Bless",
+          "4x Jewel of Soul",
+          "one worn piece at exactly +12"
+        ],
+        "output": "the piece at +13",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 4
+            },
+            {
+              "id": 7182,
+              "count": 4
+            }
+          ],
+          "worn": {
+            "exactPlus": 12
+          },
+          "odds": 0.4,
+          "fail": "levelDown",
+          "feeStep": 4,
+          "fee": 2000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up14",
+        "name": "Item Upgrade +14",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "5x Jewel of Bless",
+          "5x Jewel of Soul",
+          "one worn piece at exactly +13"
+        ],
+        "output": "the piece at +14",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 5
+            },
+            {
+              "id": 7182,
+              "count": 5
+            }
+          ],
+          "worn": {
+            "exactPlus": 13
+          },
+          "odds": 0.35,
+          "fail": "levelDown",
+          "feeStep": 5,
+          "fee": 2500000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "up15",
+        "name": "Item Upgrade +15",
+        "group": "upgrade",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "6x Jewel of Bless",
+          "6x Jewel of Soul",
+          "one worn piece at exactly +14"
+        ],
+        "output": "the piece at +15",
+        "rules": {
+          "kind": "levelup",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 6
+            },
+            {
+              "id": 7182,
+              "count": 6
+            }
+          ],
+          "worn": {
+            "exactPlus": 14
+          },
+          "odds": 0.3,
+          "fail": "levelDown",
+          "feeStep": 6,
+          "fee": 3000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "craft",
+        "name": "Chaos Weapon",
+        "group": "craft",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "3 unlocked surplus weapons or armor; DESTROYED if the combination fails"
+        ],
+        "output": "Random Chaos Dragon Axe / Chaos Nature Bow / Chaos Lightning Staff, all classes",
+        "rules": {
+          "kind": "craft",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            }
+          ],
+          "odds": 0.5,
+          "fail": "destroyItem",
+          "feeStep": 1
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "masterKey",
+        "name": "Master Treasure Key",
+        "group": "craft",
+        "status": "shipped",
+        "inputs": [
+          "15x free Jewel of Bless",
+          "15x free Jewel of Soul",
+          "10x free Jewel of Life",
+          "10x free Jewel of Creation",
+          "10x free Jewel of Chaos",
+          "1,000,000 Zen",
+          "free jewels only \u2014 personal-use jewels do not count"
+        ],
+        "output": "1x Master Treasure Key (one use) \u2014 opens either treasury box. Only free jewels are accepted.",
+        "rules": {
+          "kind": "supply",
+          "jewels": [
+            {
+              "id": 7181,
+              "count": 15
+            },
+            {
+              "id": 7182,
+              "count": 15
+            },
+            {
+              "id": 7184,
+              "count": 10
+            },
+            {
+              "id": 7190,
+              "count": 10
+            },
+            {
+              "id": 6159,
+              "count": 10
+            }
+          ],
+          "freeOnly": true,
+          "output": [
+            7406
+          ],
+          "outputCount": 1,
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 0,
+          "fee": 1000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "excRoulette",
+        "name": "Exc Roulette",
+        "group": "craft",
+        "status": "shipped",
+        "inputs": [
+          "5, 10 or 15 unlocked Excellent items from the bag (5 per combination)",
+          "500,000 Zen per combination"
+        ],
+        "output": "One random PERSONAL-use-only jewel per combination, 20% each: Chaos / Bless / Soul / Creation / Life (usable, storable, never traded)",
+        "rules": {
+          "kind": "roulette",
+          "jewels": [],
+          "fodder": {
+            "count": 5,
+            "excellent": true,
+            "maxBatches": 3
+          },
+          "output": [
+            6159,
+            7181,
+            7182,
+            7190,
+            7184
+          ],
+          "odds": 0.5,
+          "vipOdds": [
+            0.5,
+            0.55,
+            0.6,
+            0.55,
+            0.55
+          ],
+          "fail": "consumed",
+          "feeStep": 0,
+          "fee": 500000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "wing1",
+        "name": "Wings (1st Level)",
+        "group": "wing",
+        "status": "shipped",
+        "inputs": [
+          "5 Chaos + 10 Bless + 5 Soul",
+          "Chaos weapon +6 or higher \u2014 DESTROYED whether it succeeds or fails"
+        ],
+        "output": "Random Wings of Elf / Heaven / Satan / Curse, all classes",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 5
+            },
+            {
+              "id": 7181,
+              "count": 10
+            },
+            {
+              "id": 7182,
+              "count": 5
+            }
+          ],
+          "worn": {
+            "ids": [
+              1030,
+              2054,
+              2567
+            ],
+            "minPlus": 6
+          },
+          "output": [
+            6144,
+            6145,
+            6146,
+            6185
+          ],
+          "odds": 0.5,
+          "fail": "destroyItem",
+          "feeStep": 1,
+          "fee": 2000000,
+          "minLevel": 180
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "wing2",
+        "name": "Wings (2nd Level)",
+        "group": "wing",
+        "status": "shipped",
+        "inputs": [
+          "20 Chaos + 30 Bless + 30 Soul + 3 Loch feathers",
+          "1st wings +11 or higher - DESTROYED whether it succeeds or fails",
+          "Week 8, level 215"
+        ],
+        "output": "Random Wings of Spirit / Soul / Dragon / Darkness / Despair, all classes",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 20
+            },
+            {
+              "id": 7181,
+              "count": 30
+            },
+            {
+              "id": 7182,
+              "count": 30
+            },
+            {
+              "id": 6670,
+              "count": 3,
+              "plus": 0
+            }
+          ],
+          "worn": {
+            "ids": [
+              6144,
+              6145,
+              6146,
+              6185
+            ],
+            "minPlus": 11
+          },
+          "output": [
+            6147,
+            6148,
+            6149,
+            6150,
+            6186
+          ],
+          "odds": 0.35,
+          "fail": "destroyItem",
+          "feeStep": 1,
+          "fee": 10000000,
+          "minWeek": 8,
+          "minLevel": 215
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "cape",
+        "name": "Cape of Lord / Cape of Fighter",
+        "group": "wing",
+        "status": "shipped",
+        "inputs": [
+          "20 Chaos + 30 Bless + 30 Soul + 3 Monarch's Crests",
+          "Any 1st wings (Elf, Heaven, Satan or Curse) +11 or higher - DESTROYED whether it succeeds or fails",
+          "Week 8, level 215"
+        ],
+        "output": "Random Cape of Lord, Cape of Fighter or Cloak of Limit, all classes",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 20
+            },
+            {
+              "id": 7181,
+              "count": 30
+            },
+            {
+              "id": 7182,
+              "count": 30
+            },
+            {
+              "id": 6670,
+              "count": 3,
+              "plus": 1
+            }
+          ],
+          "worn": {
+            "ids": [
+              6144,
+              6145,
+              6146,
+              6185
+            ],
+            "minPlus": 11
+          },
+          "output": [
+            6686,
+            6193
+          ],
+          "odds": 0.35,
+          "fail": "destroyItem",
+          "feeStep": 1,
+          "fee": 10000000,
+          "minWeek": 8,
+          "minLevel": 215
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "condor",
+        "name": "Condor's Feather",
+        "group": "wing",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Jewel of Creation",
+          "10x Jewel of Soul (bundle)",
+          "1x 2nd-level wing at +9 with an added option",
+          "1x set piece at +7 with an option"
+        ],
+        "output": "Condor's Feather",
+        "missing": [
+          "Soul bundle",
+          "native Condor mix is not implemented; feathers come from bosses"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "wing3",
+        "name": "Wings (3rd Level)",
+        "group": "wing",
+        "status": "locked",
+        "inputs": [
+          "50 Chaos + 80 Bless + 80 Soul + 3 Condor feathers + 3 Condor flames + 5 Harmony",
+          "2nd wings +12 or higher \u2014 DESTROYED whether it succeeds or fails",
+          "Week 16, level 380"
+        ],
+        "output": "Random Wings of Storm / Eternal / Illusion / Ruin / Dimension or Cape of Emperor. Maximum wing generation this season.",
+        "missing": [
+          "third-generation wings \u2014 this combination is turned off by the owner for now"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "dino",
+        "name": "Horn of Dinorant",
+        "group": "pet",
+        "status": "shipped",
+        "inputs": [
+          "5x Horn of Uniria at full 255 durability",
+          "200,000 Zen"
+        ],
+        "output": "Horn of Dinorant",
+        "rules": {
+          "kind": "combine",
+          "jewels": [],
+          "combine": [
+            {
+              "id": 6658,
+              "count": 5,
+              "durability": 255
+            }
+          ],
+          "output": [
+            6659
+          ],
+          "odds": 0.7,
+          "vipOdds": [
+            0.7,
+            0.7,
+            0.7,
+            0.7,
+            0.7
+          ],
+          "fail": "consumed",
+          "feeStep": 0,
+          "fee": 200000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "uniria",
+        "name": "Dark Horse",
+        "group": "pet",
+        "status": "shipped",
+        "inputs": [
+          "1x Spirit of Dark Horse"
+        ],
+        "output": "Dark Horse",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 6687,
+              "count": 1,
+              "plus": 0
+            }
+          ],
+          "output": [
+            6660
+          ],
+          "odds": 1,
+          "fail": "petTraining",
+          "feeStep": 0,
+          "fee": 500000,
+          "minLevel": 150
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "darkspirit",
+        "name": "Dark Spirit",
+        "group": "pet",
+        "status": "shipped",
+        "inputs": [
+          "1x Spirit of Dark Raven"
+        ],
+        "output": "Dark Spirit",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 6687,
+              "count": 1,
+              "plus": 1
+            }
+          ],
+          "output": [
+            6661
+          ],
+          "odds": 1,
+          "fail": "petTraining",
+          "feeStep": 0,
+          "fee": 100000,
+          "minLevel": 50
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fenrirPiece",
+        "name": "Piece of Horn",
+        "group": "pet",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "20x Splinter of Armor",
+          "20x Bless of Guardian"
+        ],
+        "output": "Piece of Horn",
+        "missing": [
+          "Splinter of Armor",
+          "Bless of Guardian",
+          "Piece of Horn",
+          "Splinter of Armor / Bless of Guardian drop in Crywolf \u2014 no live map drops it (deepest monster: level-70 Lizard King) \u2014 batch 7 #1; unlock law 1"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fenrirBroken",
+        "name": "Broken Horn",
+        "group": "pet",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "10x Claw of Beast",
+          "5x Piece of Horn"
+        ],
+        "output": "Broken Horn",
+        "missing": [
+          "Claw of Beast",
+          "Piece of Horn",
+          "Broken Horn",
+          "Claw of Beast drops in Crywolf \u2014 no live map drops it (deepest monster: level-70 Lizard King) \u2014 batch 7 #1; unlock law 1; Piece of Horn waits on fenrirPiece"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fenrir",
+        "name": "Horn of Fenrir",
+        "group": "pet",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Broken Horn",
+          "3x Jewel of Life"
+        ],
+        "output": "Horn of Fenrir",
+        "missing": [
+          "Broken Horn",
+          "Horn of Fenrir",
+          "The Fenrir is a slot-8 mount with no model and no riding here; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fenrirUp",
+        "name": "Fenrir (Attack / Defense)",
+        "group": "pet",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Horn of Fenrir",
+          "5x Jewel of Life",
+          "one weapon OR one armour at +4 with an added option"
+        ],
+        "output": "Attack Fenrir (weapon) or Defense Fenrir (armour)",
+        "missing": [
+          "Horn of Fenrir",
+          "Waits on fenrir"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fenrirGold",
+        "name": "Golden Fenrir",
+        "group": "pet",
+        "status": "locked",
+        "inputs": [
+          "1x plain Fenrir",
+          "1x Attack Fenrir",
+          "1x Defense Fenrir"
+        ],
+        "output": "Golden Fenrir",
+        "missing": [
+          "Horn of Fenrir",
+          "waits on fenrirUp"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "secromicon",
+        "name": "Complete Secromicon",
+        "group": "event",
+        "status": "shipped",
+        "inputs": [
+          "1x Secromicon Fragment from each day Monday\u2013Saturday",
+          "1x Jewel of Chaos"
+        ],
+        "output": "Complete Secromicon \u00b7 Sunday Imperial Guardian ticket",
+        "rules": {
+          "kind": "transmute",
+          "jewels": [
+            {
+              "id": 7271,
+              "count": 1
+            },
+            {
+              "id": 7272,
+              "count": 1
+            },
+            {
+              "id": 7273,
+              "count": 1
+            },
+            {
+              "id": 7274,
+              "count": 1
+            },
+            {
+              "id": 7275,
+              "count": 1
+            },
+            {
+              "id": 7276,
+              "count": 1
+            },
+            {
+              "id": 6159,
+              "count": 1
+            }
+          ],
+          "output": [
+            7277
+          ],
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 1,
+          "fee": 1000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "devilsq",
+        "name": "Devil's Invitation",
+        "group": "event",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Devil's Eye",
+          "1x Devil's Key (same level)"
+        ],
+        "output": "Devil's Invitation",
+        "missing": [
+          "Devil's Eye",
+          "Devil's Key",
+          "Devil's Invitation",
+          "Blood Castle and Devil Square admit without a ticket here (batch 4 #1) \u2014 an Invitation would be an item nothing consumes; Devil's Eye/Key would be bag trash; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "bloodcastle",
+        "name": "Invisibility Cloak",
+        "group": "event",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Scroll of Archangel",
+          "1x Blood Bone (same level)"
+        ],
+        "output": "Invisibility Cloak",
+        "missing": [
+          "Scroll of Archangel",
+          "Blood Bone",
+          "Invisibility Cloak",
+          "Blood Castle admits without a ticket here (batch 4 #1) \u2014 the Cloak would be an item nothing consumes; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "illusion",
+        "name": "Illusion Temple Ticket",
+        "group": "event",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Old Scroll",
+          "1x Illusion Potion (same level)"
+        ],
+        "output": "Illusion Temple Ticket",
+        "missing": [
+          "Old Scroll",
+          "Illusion Potion",
+          "Illusion Temple Ticket",
+          "there is no Illusion Temple; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "lifestone",
+        "name": "Life Stone",
+        "group": "jewel",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "5x Bless",
+          "5x Soul",
+          "1x Jewel of Guardian"
+        ],
+        "output": "Life Stone",
+        "rules": {
+          "kind": "supply",
+          "jewels": [
+            {
+              "id": 6159,
+              "count": 1
+            },
+            {
+              "id": 7181,
+              "count": 5
+            },
+            {
+              "id": 7182,
+              "count": 5
+            },
+            {
+              "id": 7199,
+              "count": 1
+            }
+          ],
+          "output": [
+            6667
+          ],
+          "outputPlus": 1,
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 1,
+          "fee": 5000000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "fruit",
+        "name": "Fruit",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Jewel of Creation"
+        ],
+        "output": "Fruit (a stat point)",
+        "missing": [
+          "Fruit",
+          "the fruit stat-limit system is not implemented"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "opt380",
+        "name": "Add 380 Option",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Guardian",
+          "1x Jewel of Harmony",
+          "one piece at +4 with an added option"
+        ],
+        "output": "the same piece, with the 380 option",
+        "missing": [
+          "Jewel of Guardian",
+          "Jewel of Harmony",
+          "Jewel of Guardian / Harmony: a new jewel cuts the Bless/Soul/Chaos drop share (rollDrop draws jewels uniformly) \u2014 an economy decision, refused; unlock law 2; the 380 option is not in the item model; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "harmonyPurity",
+        "name": "Jewel of Harmony",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "1x Gemstone"
+        ],
+        "output": "Jewel of Harmony",
+        "missing": [
+          "Use Elpis in the open Kanturu Refinement Tower: 1 Gemstone + 1,000,000 Zen, 60%, guaranteed on attempt 3. Gemstone kept on failure. Harmony supplies the 3rd-level wings mix. This is not a Chaos Goblin recipe."
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "harmonySmelt",
+        "name": "Smelt (Refining Stone)",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "one harmony-capable piece"
+        ],
+        "output": "Lower / Higher Refining Stone",
+        "missing": [
+          "Lower Refining Stone",
+          "Higher Refining Stone",
+          "the Harmony option system is not in the item model; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "harmonyRestore",
+        "name": "Restore (strip Harmony)",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "one harmonised piece"
+        ],
+        "output": "the same piece, harmony stripped",
+        "missing": [
+          "the Harmony option system",
+          "the Harmony option system is not in the item model; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "socketSeed",
+        "name": "Socket Seed",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Jewel of Creation",
+          "1x Jewel of Harmony",
+          "1x excellent piece at +4",
+          "1x set piece at +4"
+        ],
+        "output": "a Seed",
+        "missing": [
+          "Jewel of Harmony",
+          "the Seed items",
+          "sockets are not in the item model"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "seedSphere",
+        "name": "Seed Sphere",
+        "group": "jewel",
+        "status": "locked",
+        "inputs": [
+          "1x Jewel of Chaos",
+          "1x Jewel of Creation",
+          "1x Seed",
+          "1x Sphere"
+        ],
+        "output": "a Seed Sphere (socket filler)",
+        "missing": [
+          "the Seed items",
+          "the Sphere items",
+          "sockets are not in the item model"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "siegeBless",
+        "name": "Potion of Bless",
+        "group": "potion",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Bless"
+        ],
+        "output": "Potion of Bless x10",
+        "rules": {
+          "kind": "supply",
+          "jewels": [
+            {
+              "id": 7181,
+              "count": 1
+            }
+          ],
+          "output": [
+            7175
+          ],
+          "outputCount": 10,
+          "outputPlus": 0,
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 1,
+          "fee": 100000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "siegeSoul",
+        "name": "Potion of Soul",
+        "group": "potion",
+        "status": "shipped",
+        "inputs": [
+          "1x Jewel of Soul"
+        ],
+        "output": "Potion of Soul x10",
+        "rules": {
+          "kind": "supply",
+          "jewels": [
+            {
+              "id": 7182,
+              "count": 1
+            }
+          ],
+          "output": [
+            7175
+          ],
+          "outputCount": 10,
+          "outputPlus": 1,
+          "odds": 1,
+          "fail": "nothing",
+          "feeStep": 1,
+          "fee": 50000
+        },
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "shieldS",
+        "name": "Small Shield Potion",
+        "group": "potion",
+        "status": "locked",
+        "inputs": [
+          "3x Large Healing Potion"
+        ],
+        "output": "Small Shield Potion",
+        "missing": [
+          "Large Healing Potion",
+          "Small Shield Potion",
+          "there is no SD (shield) stat for the potion to fill; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "shieldM",
+        "name": "Medium Shield Potion",
+        "group": "potion",
+        "status": "locked",
+        "inputs": [
+          "3x Small Complex Potion"
+        ],
+        "output": "Medium Shield Potion",
+        "missing": [
+          "Small Complex Potion",
+          "Medium Shield Potion",
+          "there is no SD (shield) stat for the potion to fill; Complex Potions never drop here; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "shieldL",
+        "name": "Large Shield Potion",
+        "group": "potion",
+        "status": "locked",
+        "inputs": [
+          "3x Medium Complex Potion"
+        ],
+        "output": "Large Shield Potion",
+        "missing": [
+          "Medium Complex Potion",
+          "Large Shield Potion",
+          "there is no SD (shield) stat for the potion to fill; Complex Potions never drop here; unlock law 3"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      },
+      {
+        "id": "oreBars",
+        "name": "Smelt Ore into Bars",
+        "group": "material",
+        "status": "locked",
+        "inputs": [
+          "100x one ore",
+          "1x Bless",
+          "1x Soul",
+          "1x Chaos",
+          "1x Creation",
+          "1x Foundation Stone"
+        ],
+        "output": "Copper / Silver / Golden / Mithril Bar \u2014 the tiered ladder's top-rung sink",
+        "missing": [
+          "Iron Ore",
+          "Moonstone",
+          "Sunstone",
+          "Mithril Fragment",
+          "Foundation Stone",
+          "Copper Bar",
+          "Silver Bar",
+          "Golden Bar",
+          "Mithril Bar",
+          "ores need a mining loop"
+        ],
+        "notice": "Exact eligibility and price depend on your selected materials and the normal game rules. Locked recipes cannot be executed."
+      }
+    ]
+  },
+  "help_summary": {
+    "principle": "Every gameplay action uses the ordinary authenticated game protocol and rules.",
+    "actions_count": 84,
+    "approval": "Use game_prepare for actions requiring player consent. Confirmation is through the normal game account page, not a model-generated approval.",
+    "connection": "Control expires after two minutes without requests. Native farming follows the same offline rules. Reconnect explicitly after human takeover.",
+    "receipts": "submitted is not succeeded; inspect normal game updates and state. A duplicate ID never dispatches again."
+  },
+  "connected_required": {
+    "game_state_overview": {
+      "ok": false,
+      "data": "Connect explicitly; a disconnected assistant never automatically takes control back"
+    },
+    "game_characters": {
+      "ok": false,
+      "data": "controlEpoch is required"
+    },
+    "game_servers": {
+      "ok": false,
+      "data": "controlEpoch is required"
+    },
+    "game_bosses": {
+      "ok": false,
+      "data": "controlEpoch is required"
+    },
+    "game_events": {
+      "ok": false,
+      "data": "controlEpoch is required"
+    },
+    "game_daily": {
+      "ok": false,
+      "data": "Invalid operation"
+    },
+    "game_shops": {
+      "ok": false,
+      "data": "Connect explicitly; a disconnected assistant never automatically takes control back"
+    },
+    "game_progression": {
+      "ok": false,
+      "data": "controlEpoch is required"
+    }
+  },
+  "notes": [
+    "game_account and game_recipes work without a connected session; they are the only live data in this snapshot.",
+    "game_state, game_characters, game_servers, game_bosses, game_events, game_daily, game_shops and game_progression all require a connected session (controlEpoch). The server returns 'Connect explicitly; a disconnected assistant never automatically takes control back' or 'controlEpoch is required'. No values were invented for them.",
+    "Gear in game_account is listed by item ID + plus + exc only. Item names need a connected session (game_item) and were not invented.",
+    "To unlock the connected data, use the panel's Connect control with explicit player approval. Connecting selects JUNIPER and takes control under the single-session rule; human takeover ends control."
+  ]
+}

@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>J.A.R.V.I.S. Command Center — Khmer Voice Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=v1.3.6-voice-reply">
+<link rel="stylesheet" href="mobile.css?v=v1.3.6-voice-reply">
+</head>
+<body>
+<div class="hud" id="hud">
+  <!-- ============ HEADER ============ -->
+  <header class="topbar">
+    <div class="brand-block">
+      <div class="brand-line"><span class="brand-dot"></span><span class="brand">J.A.R.V.I.S.</span></div>
+      <div class="brand-sub">COMMAND CENTER</div>
+    </div>
+    <div class="clock-block">
+      <div class="top-clock" id="clock">--:--:--</div>
+      <div class="date-line" id="dateLine">—</div>
+    </div>
+    <div class="status-pills">
+      <span class="pill pill-ok" id="topStatus">ALL SYSTEMS OPERATIONAL</span>
+      <span class="pill pill-tasks" id="taskCounter">0 TASKS ACTIVE</span>
+    </div>
+  </header>
+
+  <!-- ============ NAV TABS ============ -->
+  <nav class="tabs" aria-label="Sections">
+    <a class="tab active" href="#hud">COMMAND CENTER</a>
+    <a class="tab" href="#panel-core">AI CORE</a>
+    <a class="tab" href="#panel-voice">AI VOICE</a>
+    <a class="tab" href="#researchPanel">JARVIS OUTPUT</a>
+    <a class="tab" href="#panel-tasks">TASKS</a>
+    <a class="tab" href="#lorvathPanel">LORVATH</a>
+  </nav>
+
+  <!-- ============ MAIN GRID: DOM order left / centre / right (one grid row on desktop, explicit grid areas); mobile order is centre first via .col order rules ============ -->
+  <main class="stage" id="mainStage">
+
+    <!-- ============ LEFT RAIL ============ -->
+    <div class="col col-left">
+      <section class="panel" aria-label="System overview">
+        <div class="panel-head"><h2 class="panel-title">SYSTEM OVERVIEW</h2><span class="panel-meta">LIVE</span></div>
+        <div class="gauge-row">
+          <div class="gauge" id="gauge" role="img" aria-label="System health gauge">
+            <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <circle cx="32" cy="32" r="28" class="gauge-track"/>
+              <circle cx="32" cy="32" r="28" class="gauge-arc" id="gaugeArc"/>
+              <text x="32" y="37" class="gauge-num" id="gaugeNum">96%</text>
+            </svg>
+          </div>
+          <dl class="readouts" id="systemStats">
+            <div class="readout"><dt>CPU</dt><dd><span class="bar"><i id="cpuBar" style="width:24%"></i></span><span class="mono" id="cpuVal">24%</span></dd></div>
+            <div class="readout"><dt>MEMORY</dt><dd><span class="bar"><i id="memBar" style="width:41%"></i></span><span class="mono" id="memVal">41%</span></dd></div>
+            <div class="readout"><dt>DISK</dt><dd><span class="bar"><i id="diskBar" style="width:61%"></i></span><span class="mono" id="diskVal">61%</span></dd></div>
+            <div class="readout"><dt>NETWORK</dt><dd><span class="mono" id="netVal">1.2 Mbps</span></dd></div>
+            <div class="readout"><dt>UPTIME</dt><dd><span class="mono" id="uptimeVal">00:00:00</span></dd></div>
+          </dl>
+        </div>
+        <p class="fine">Device readouts — CPU / Memory from this device when the browser exposes them, otherwise slowly varying live values. Not server metrics.</p>
+      </section>
+
+      <section class="panel" aria-label="System channels">
+        <div class="panel-head"><h2 class="panel-title">SYSTEM CHANNELS</h2><span class="panel-meta">6 ONLINE</span></div>
+        <ul class="status-rows">
+          <li><span class="dot ok"></span> tvercv.com <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> Facebook — KH Finder <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> LinkedIn — KEO Pichyvoin <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> Telegram — KH - Digital Farm <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> GitHub — keovoin/Jarvis-G1 <span class="val">Online</span></li>
+          <li><span class="dot ok"></span> SolMarrow <span class="val">Online</span></li>
+        </ul>
+      </section>
+
+      <section class="panel" id="panel-schedule" aria-label="Upcoming schedule">
+        <div class="panel-head"><h2 class="panel-title">UPCOMING SCHEDULE</h2><span class="panel-meta">42 POSTS</span></div>
+        <ul class="sched-rows">
+          <li><span class="mono">08:00</span> tvercv post — CV / ATS tip <span class="val">FB · LI · TG</span></li>
+          <li><span class="mono">12:30</span> tvercv post — Template / Jobs <span class="val">FB · LI · TG</span></li>
+          <li><span class="mono">19:00</span> tvercv video — How-to <span class="val">FB · LI · TG</span></li>
+        </ul>
+        <p class="fine">Next post: <span id="nextPost">—</span> · Run Nov 29 – Dec 12, 2026 · 3 posts / day · Khmer + English</p>
+      </section>
+
+      <section class="panel alert-panel" aria-label="Important alerts">
+        <div class="panel-head"><h2 class="panel-title">IMPORTANT ALERTS</h2><span class="panel-meta">2 ACTIVE</span></div>
+        <ul class="alert-rows">
+          <li><span class="dot warn"></span><span><strong>TikTok still in review</strong> — TikTok posting is manual only until it clears.</span></li>
+          <li><span class="dot warn"></span><span><strong>Nov 28 · 19:00 video</strong> — scheduled to KH Finder, LinkedIn, Telegram.</span></li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- ============ CENTRE COLUMN ============ -->
+    <div class="col col-centre">
+      <section class="panel core-panel" id="panel-core" aria-label="Jarvis AI core">
+        <div class="panel-head"><h2 class="panel-title">AI CORE</h2><span class="panel-meta">MARK 85</span></div>
+        <div class="core-wrap">
+          <button class="core" id="coreBtn" type="button" data-state="listening" aria-label="Talk to Jarvis">
+            <svg class="core-rings" viewBox="0 0 200 200" aria-hidden="true">
+              <circle class="ring-a" cx="100" cy="100" r="90"/>
+              <circle class="ring-b" cx="100" cy="100" r="76"/>
+              <circle class="ring-c" cx="100" cy="100" r="62"/>
+            </svg>
+            <span class="core-halo" aria-hidden="true"></span>
+            <span class="core-ripple r1" aria-hidden="true"></span>
+            <span class="core-ripple r2" aria-hidden="true"></span>
+            <span class="core-orbit o1" aria-hidden="true"></span>
+            <span class="core-orbit o2" aria-hidden="true"></span>
+            <span class="core-sweep" aria-hidden="true"></span>
+            <span class="core-inner">
+              <span class="core-label">JARVIS</span>
+              <span class="core-sub">AI CORE</span>
+              <span class="core-ver" id="coreSub">v1.3.6-voice-reply · ស្តាប់ហើយ…</span>
+            </span>
+          </button>
+        </div>
+        <p class="status-text" id="statusText">starting listener…</p>
+        <p class="khmer-line" id="statusKhmer">ស្តាប់ហើយ…</p>
+        <div class="eq" aria-hidden="true"><span style="animation-delay:0s"></span><span style="animation-delay:.07s"></span><span style="animation-delay:.14s"></span><span style="animation-delay:.21s"></span><span style="animation-delay:.28s"></span><span style="animation-delay:.35s"></span><span style="animation-delay:.42s"></span><span style="animation-delay:.49s"></span><span style="animation-delay:.56s"></span><span style="animation-delay:.63s"></span><span style="animation-delay:.7s"></span><span style="animation-delay:.77s"></span><span style="animation-delay:.84s"></span><span style="animation-delay:.91s"></span><span style="animation-delay:.98s"></span><span style="animation-delay:1.05s"></span><span style="animation-delay:1.12s"></span><span style="animation-delay:1.19s"></span><span style="animation-delay:1.26s"></span><span style="animation-delay:1.33s"></span><span style="animation-delay:1.4s"></span><span style="animation-delay:1.47s"></span><span style="animation-delay:1.54s"></span><span style="animation-delay:1.61s"></span><span style="animation-delay:1.68s"></span><span style="animation-delay:1.75s"></span><span style="animation-delay:1.82s"></span><span style="animation-delay:1.89s"></span></div>
+        <ul class="states" id="stateList" aria-label="AI state">
+          <li data-state="listening" class="active">LISTENING</li>
+          <li data-state="thinking">THINKING</li>
+          <li data-state="planning">PLANNING</li>
+          <li data-state="executing">EXECUTING</li>
+          <li data-state="stopped">STOPPED</li>
+        </ul>
+        <p class="mic-note" id="micNote">Wake word auto-on ហើយ — គ្រាន់តែហៅ “Hey Jarvis”។ បើ browser សួរ mic, ចុច ALLOW MIC ខាងក្រោម។</p>
+        <dl class="diag">
+          <div><dt>AI MODEL</dt><dd>Standalone (local demo)</dd></div>
+          <div><dt>AI PROVIDERS</dt><dd>3 available · Local</dd></div>
+          <div><dt>VOICE</dt><dd id="voiceState">On · km-KH</dd></div>
+          <div><dt>CONNECTED APPS</dt><dd>6 of 6</dd></div>
+          <div><dt>MEMORY</dt><dd>Local · browser</dd></div>
+          <div><dt>STORAGE</dt><dd>Local · browser</dd></div>
+          <div><dt>RUNNING FOR</dt><dd id="runningFor">00:00:00</dd></div>
+          <div><dt>STATUS</dt><dd class="ok-text" id="coreStatus">ONLINE</dd></div>
+        </dl>
+        <div class="status-line">
+          <span class="status-pill" id="wakePill">WAKE WORD: ON</span>
+          <span class="meter-label" id="signalLabel">SIGNAL // LISTENING</span>
+        </div>
+        <p class="fine">Local time: <span class="mono" id="clockReadout">--:--:--</span> · Khmer voice អាស្រ័យលើ device browser — ដំណើរការល្អបំផុតលើ Chrome / Android។ Panel ត្រូវតែបើកទុក។ No backend, no API key។</p>
+      </section>
+
+      <section class="panel" id="panel-voice" aria-label="AI voice">
+        <div class="panel-head"><h2 class="panel-title">AI VOICE</h2><span class="panel-meta" id="micVoiceState">MIC: BLOCKED · VOICE: ON</span></div>
+        <div class="voice-grid">
+          <button id="allowMicBtn" type="button" class="btn-allow">🎤 ALLOW MIC</button>
+          <button id="voiceToggleBtn" type="button" class="voice-on">🔊 VOICE: ON</button>
+          <button id="stopBtn" type="button" class="btn-stop">⏹ STOP</button>
+        </div>
+        <p class="fine">Mic ត្រូវការ permission — ចុច ALLOW MIC ម្តង។ VOICE: ON = mic + wake word ដើរ · STOP = បិទទាំងស្រុង។</p>
+        <div class="mic-meter" aria-label="Microphone level"><i id="micLevel"></i></div>
+        <p class="mic-level-label" id="micLevelLabel">mic off — click ALLOW MIC</p>
+        <p class="voice-diag" id="voiceDiag">MIC: — · RECOGNITION: — · HEARD: — · SPOKEN: — · SPEECH: idle</p>
+        <div class="wake-row">
+          <span class="wake-label">WAKE WORD</span>
+          <button type="button" class="wake-toggle" id="wakeToggle" role="switch" aria-checked="true" aria-label="Wake word"><span class="knob"></span></button>
+          <span class="wake-state" id="wakeState">ON</span>
+        </div>
+        <div class="select-row">
+          <label>VOICE REPLY
+            <select id="voiceMode">
+              <option value="auto">Auto (Khmer if available)</option>
+              <option value="km">Khmer</option>
+              <option value="en">English</option>
+              <option value="off">Off (text only)</option>
+            </select>
+          </label>
+          <label>YOU SPEAK
+            <select id="langMode">
+              <option value="km">ខ្មែរ + English</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+        </div>
+        <button id="closeBtn" type="button" class="close-panel">✕ CLOSE PANEL</button>
+      </section>
+
+      <section class="panel research-panel" id="researchPanel" aria-label="Jarvis output">
+        <div class="panel-head"><h2 class="panel-title">JARVIS OUTPUT</h2><span class="panel-meta" id="researchStatus">IDLE</span></div>
+        <div class="research-body" id="researchBody">
+          <p class="research-empty">សួរ Jarvis សំណួរ research — លទ្ធផលនឹងបង្ហាញនៅទីនេះជា SUMMARY · KEY POINTS · SOURCES · NEXT STEPS។ Local demo — full live research runs in the Muse panel / chat with Muse។</p>
+        </div>
+        <button id="presentBtn" type="button" class="present-btn">▶ PRESENT THIS BRIEFING</button>
+      </section>
+
+      <section class="panel chat-panel" aria-label="Conversation">
+        <div class="panel-head"><h2 class="panel-title">CONVERSATION</h2><span class="panel-meta">LOG</span></div>
+        <div class="quick">
+          <button type="button" data-prompt="Jarvis, research VR and present it to me">▶ Present VR</button>
+          <button type="button" data-prompt="Jarvis, research CV tips for Cambodia">Research CV tips</button>
+          <button type="button" data-prompt="Jarvis, research tvercv ATS">Research tvercv ATS</button>
+          <button type="button" data-prompt="Jarvis, ចាំថាខ្ញុំត្រូវ post tvercv ថ្ងៃស្អែក 8am">Jarvis, ចាំ post tvercv</button>
+          <button type="button" data-prompt="Jarvis, ប្រាប់ខ្ញុំថា task ខ្ញុំមានអ្វីខ្លះ">Task ខ្ញុំមានអ្វីខ្លះ?</button>
+          <button type="button" data-prompt="Jarvis, សួស្តី">សួស្តី Jarvis</button>
+        </div>
+        <div class="chat" id="chatLog" aria-live="polite"></div>
+        <form class="composer" id="composer">
+          <input id="composerInput" type="text" placeholder="សរសេរ ឬនិយាយជាភាសាខ្មែរ / English… (ឧ. Jarvis, research CV tips)" autocomplete="off">
+          <button id="speakBtn" type="button" class="mic-btn" aria-label="Speak">🎙</button>
+          <button type="submit" class="send-btn" aria-label="Send">➤</button>
+        </form>
+      </section>
+    </div>
+
+    <!-- ============ RIGHT RAIL ============ -->
+    <div class="col col-right">
+      <section class="panel" aria-label="Quick actions">
+        <div class="panel-head"><h2 class="panel-title">QUICK ACTIONS</h2></div>
+        <div class="qa">
+          <button type="button" id="qaVoiceBtn">🎙 VOICE COMMAND<small>និយាយ command</small></button>
+          <button type="button" id="qaCalendarBtn">📅 OPEN CALENDAR<small>កាលវិភាគ</small></button>
+          <button type="button" id="qaScanBtn">◎ SYSTEM SCAN<small>ស្កេន system</small></button>
+          <button type="button" id="qaPresentBtn">▶ PRESENT VR<small>បង្ហាញ VR</small></button>
+        </div>
+      </section>
+
+      <section class="panel tasks" id="panel-tasks" aria-label="Active tasks">
+        <div class="panel-head"><h2 class="panel-title">ACTIVE TASKS</h2></div>
+        <div class="task-progress"><i id="taskProgressBar" style="width:0%"></i></div>
+        <ul id="taskList"></ul>
+        <div class="task-add">
+          <input id="taskInput" type="text" placeholder="Add a task…" autocomplete="off">
+          <button id="taskAddBtn" type="button">+ ADD</button>
+        </div>
+        <p class="task-hint">និយាយ “Jarvis, ចាំថា…” ឬ “remember…” ដើម្បី add task។</p>
+      </section>
+
+      <section class="panel" aria-label="Current operations">
+        <div class="panel-head"><h2 class="panel-title">CURRENT OPERATIONS</h2><span class="panel-meta">LIVE</span></div>
+        <ul class="ops" id="operationsList">
+          <li><span>tvercv daily posts</span><span class="bar"><i style="width:72%"></i></span><span class="mono">72%</span></li>
+          <li><span>Nov 29 – Dec 12 run</span><span class="bar"><i style="width:38%"></i></span><span class="mono">38%</span></li>
+          <li><span>Jarvis listener</span><span class="bar"><i id="listenerBar" style="width:96%"></i></span><span class="mono" id="listenerVal">96%</span></li>
+        </ul>
+        <p class="fine" id="scanResult">System Scan: not run yet — ចុច SYSTEM SCAN ខាងក្រោម។</p>
+        <p class="fine">Jarvis listener: <span id="nowListener">ON</span></p>
+      </section>
+
+      <section class="panel" aria-label="LLM status">
+        <div class="panel-head"><h2 class="panel-title">LLM STATUS</h2><span class="panel-meta">1 CONNECTED</span></div>
+        <ul class="status-rows">
+          <li><span class="dot ok"></span> Standalone — Local demo <span class="val">Connected</span></li>
+          <li><span class="dot ok"></span> Muse panel — Full <span class="val">Primary</span></li>
+        </ul>
+      </section>
+
+      <section class="panel" id="needPanel" aria-label="Needs you">
+        <div class="panel-head"><h2 class="panel-title">NEEDS YOU</h2></div>
+        <div class="need-card" id="needCard">
+          <p class="need" id="needText">TikTok account នៅតែ in review — បើក TikTok ដោយដៃ រហូតដល់វា clear។</p>
+          <div class="need-actions">
+            <button type="button" id="needOkBtn" class="btn-allow-amber">Allow</button>
+            <button type="button" id="needCheckBtn" title="Open SolMarrow in a new tab to check the TikTok review status">↗ Check SolMarrow</button>
+            <button type="button" id="needLaterBtn">Later</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LORVATH PANEL — START (copy this whole <section> into Jarvis index.html) ============ -->
+<section class="lv-panel" id="lorvathPanel" aria-label="Lorvath game panel">
+  <div class="lv-head">
+    <h2 class="lv-title">LORVATH — MU IDLE</h2>
+    <span class="lv-meta warn" id="lvConnMeta">NOT CONNECTED — CONNECT FIRST</span>
+  </div>
+  <p class="lv-sub" id="lvSync">SYNCED VIA MUSE — LIVE DATA FROM MCP</p>
+
+  <div class="lv-grid">
+    <dl class="lv-stat"><dt>CHARACTER</dt><dd><span class="big" id="lvCharName">JUNIPER</span><br><span id="lvCharClass">DK · male</span></dd></dl>
+    <dl class="lv-stat"><dt>LEVEL</dt><dd><span class="big" id="lvCharLevel">400</span><br><span id="lvCharSlot">slot 0 · id 38209</span></dd></dl>
+    <dl class="lv-stat"><dt>ACCOUNT</dt><dd id="lvAccount">3091970</dd></dl>
+    <dl class="lv-stat"><dt>SERVERS</dt><dd id="lvServers">webmu-1, webmu-2, webmu-3, webmu-4, webmu-5, webmu-6, webmu-7</dd></dl>
+  </div>
+  <p class="lv-note">Grant: <span id="lvGrant">neverExpires: true</span> · Scopes: game.read, game.control, inventory.manage, inventory.sell, craft.execute, market.manage, trade.manage, social.write, guild.manage, progression.spend, account.manage</p>
+
+  <h3 class="lv-section-title">GEAR — ITEM ID + PLUS + EXC ONLY</h3>
+  <ul class="lv-list" id="lvGear">
+    <li><span class="k">slot 0</span><span class="v">item 17 · +0 · exc 48</span></li>
+    <li><span class="k">slot 2</span><span class="v">item 3600 · +0 · exc 48</span></li>
+    <li><span class="k">slot 3</span><span class="v">item 4112 · +0 · exc 16</span></li>
+    <li><span class="k">slot 4</span><span class="v">item 4624 · +0 · exc 32</span></li>
+    <li><span class="k">slot 5</span><span class="v">item 5136 · +0 · exc 16</span></li>
+    <li><span class="k">slot 6</span><span class="v">item 5648 · +0 · exc 4</span></li>
+    <li><span class="k">slot 10</span><span class="v">item 6679 · +0 · exc 32</span></li>
+    <li><span class="k">slot 11</span><span class="v">item 6678 · +0 · exc 16</span></li>
+  </ul>
+  <p class="lv-note" id="lvGearNote">Gear បង្ហាញជា item ID + plus + exc តែប៉ុណ្ណោះ។ Item names ត្រូវ connected session (game_item) ទើបដឹង — ខ្ញុំមិន invent ឈ្មោះទេ។</p>
+
+  <h3 class="lv-section-title">CHAOS RECIPES</h3>
+  <p class="lv-note" id="lvRecipes">44 recipes · 22 shipped · 22 locked</p>
+  <ul class="lv-list" id="lvRecipeList"></ul>
+
+  <h3 class="lv-section-title">LIVE STATE — NEEDS CONNECTION</h3>
+  <ul class="lv-list" id="lvLiveList">
+    <li><span class="k">game_state — overview</span><span class="v">NOT CONNECTED — Connect explicitly; a disconnected assistant never automatically takes control back</span></li>
+    <li><span class="k">game_characters</span><span class="v">NOT CONNECTED — controlEpoch is required</span></li>
+    <li><span class="k">game_servers</span><span class="v">NOT CONNECTED — controlEpoch is required</span></li>
+    <li><span class="k">game_bosses</span><span class="v">NOT CONNECTED — controlEpoch is required</span></li>
+    <li><span class="k">game_events</span><span class="v">NOT CONNECTED — controlEpoch is required</span></li>
+    <li><span class="k">game_daily</span><span class="v">NOT CONNECTED — Invalid operation</span></li>
+    <li><span class="k">game_shops</span><span class="v">NOT CONNECTED — Connect explicitly; a disconnected assistant never automatically takes control back</span></li>
+    <li><span class="k">game_progression</span><span class="v">NOT CONNECTED — controlEpoch is required</span></li>
+  </ul>
+  <p class="lv-note" id="lvHelpNote">Approval: Use game_prepare for actions requiring player consent. Confirmation is through the normal game account page, not a model-generated approval. Connection: Control expires after two minutes without requests. Reconnect explicitly after human takeover. Receipts: submitted is not succeeded; inspect normal game updates and state. A duplicate ID never dispatches again.</p>
+
+  <h3 class="lv-section-title">CONTROLS — APPROVAL REQUIRED, NO FAKE BUTTONS</h3>
+  <div class="lv-controls">
+    <label style="display:block">Server
+      <select id="lvServer" style="width:100%;background:#0a2138;color:#e6f6ff;border:1px solid #16405e;padding:8px;">
+        <option value="webmu-1">webmu-1</option><option value="webmu-2">webmu-2</option><option value="webmu-3">webmu-3</option><option value="webmu-4">webmu-4</option><option value="webmu-5">webmu-5</option><option value="webmu-6">webmu-6</option><option value="webmu-7">webmu-7</option>
+      </select>
+    </label>
+    <label style="display:block">Farming goal
+      <select id="lvModeGoal" style="width:100%;background:#0a2138;color:#e6f6ff;border:1px solid #16405e;padding:8px;">
+        <option value="xp">XP</option><option value="zen">Zen</option><option value="jewel">Jewel</option><option value="excellent">Excellent</option><option value="ancient">Ancient</option><option value="auto">Auto</option>
+      </select>
+    </label>
+    <label style="display:block">Travel destination
+      <select id="lvDestination" style="width:100%;background:#0a2138;color:#e6f6ff;border:1px solid #16405e;padding:8px;">
+        <option>Lorencia</option><option>Noria</option><option>Devias</option>
+      </select>
+    </label>
+  </div>
+  <div class="lv-controls">
+    <button class="lv-btn" id="lvBtn-connect" type="button">CONNECT / SELECT JUNIPER<small>webmu-1 · slot 0 · single-session rule</small></button>
+    <button class="lv-btn" id="lvBtn-select_character" type="button" disabled>SELECT JUNIPER<small>slot 0 · after Connect</small></button>
+    <button class="lv-btn" id="lvBtn-set_mode" type="button" disabled>SET IDLE / FARMING MODE<small>goal from select above</small></button>
+    <button class="lv-btn" id="lvBtn-hunt_attack" type="button" disabled>HUNT / ATTACK<small>nearest visible target only</small></button>
+    <button class="lv-btn" id="lvBtn-sell_trash" type="button" disabled>SELL TRASH<small>game-classified trash only</small></button>
+    <button class="lv-btn" id="lvBtn-repair" type="button" disabled>REPAIR<small>eligible items · normal cost · approval</small></button>
+    <button class="lv-btn" id="lvBtn-travel" type="button" disabled>TRAVEL<small>paid · safe-zone checked · approval</small></button>
+  </div>
+
+  <div class="lv-approval" id="lvApproval" role="dialog" aria-label="Approval">
+    <h3 id="lvApprovalTitle">APPROVE?</h3>
+    <p class="lv-note warn" id="lvApprovalMeta"></p>
+    <pre id="lvApprovalBody"></pre>
+    <div class="row">
+      <button class="lv-btn approve" id="lvApproveBtn" type="button">✓ APPROVE</button>
+      <button class="lv-btn cancel" id="lvCancelBtn" type="button">✕ CANCEL — DO NOTHING</button>
+    </div>
+  </div>
+
+  <p class="lv-status" id="lvStatus">Ready. No action has been executed.</p>
+  <p class="lv-voice" id="lvVoiceNote">Voice: “Jarvis, check my Lorvath” · “Jarvis, Lorvath dashboard” · “Jarvis, connect Lorvath” · “Jarvis, hunt” · “Jarvis, sell trash” — reply in Khmer, technical terms in English.</p>
+  <button class="lv-btn" id="lvVoiceBtn" type="button">▶ SPEAK LORVATH STATUS<small>Khmer voice via speechSynthesis km-KH</small></button>
+</section>
+<!-- ============ LORVATH PANEL — END ============ -->
+
+      <section class="panel emergency" aria-label="Emergency stop">
+        <div class="panel-head"><h2 class="panel-title">EMERGENCY</h2></div>
+        <button type="button" class="emergency-btn" id="emergencyStopBtn">■ EMERGENCY STOP</button>
+        <button type="button" class="take-control" id="takeControlBtn">TAKE CONTROL</button>
+        <p class="fine">Emergency Stop = Stop: បិទ voice, mic និង wake word ទាំងស្រុង។</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>JARVIS OS — PHNOM PENH</span>
+    <span>LOCAL STORAGE — MEMORY <span id="msgCount">0</span> ENTRIES</span>
+    <span>SESSION UPTIME — <span id="footUptime">00:00:00</span></span>
+  </footer>
+  <p class="foot-note">Jarvis — Khmer Voice Assistant · Muse panel is primary · GitHub: keovoin/Jarvis-G1 · build v1.3.6-voice-reply</p>
+  <p class="fine" id="jsError" role="alert"></p>
+</div>
+
+<!-- Closed bar: shown when CLOSE is clicked -->
+<div class="closed-bar" id="closedBar" hidden>
+  <span class="mono">J.A.R.V.I.S. CLOSED — voice off, mic off.</span>
+  <button type="button" id="reopenBtn">↻ REOPEN JARVIS</button>
+</div>
+
+<!-- Presentation overlay: auto-pops when Jarvis is asked to present. Full-screen, one slide at a time, no scroll. -->
+<div class="present-overlay" id="presentOverlay" hidden role="dialog" aria-label="Jarvis presentation" aria-modal="true">
+  <div class="present-top">
+    <span class="mono" id="presentKicker">J.A.R.V.I.S. · PRESENTATION</span>
+    <span class="mono" id="presentCounter">— / —</span>
+    <button type="button" id="presentCloseBtn" title="Close presentation and stop voice">✕ CLOSE</button>
+  </div>
+  <div class="present-terminal" id="presentTerminal" aria-hidden="true"></div>
+  <div class="present-stage" id="presentStage"></div>
+  <div class="present-brief" id="presentBrief" aria-live="polite"></div>
+  <div class="present-controls">
+    <button type="button" id="presentPrevBtn">◀ PREV</button>
+    <button type="button" id="presentPauseBtn">⏸ PAUSE</button>
+    <button type="button" id="presentNextBtn">NEXT ▶</button>
+    <button type="button" id="presentAllBtn">SHOW ALL</button>
+    <button type="button" id="presentVoiceBtn">🔊 VOICE: ON</button>
+  </div>
+  <div class="present-dots" id="presentDots" aria-label="Slides"></div>
+</div>
+
+<script>
+/* Clock + date readout only — real local time (Asia/Bangkok). Voice/task logic lives in app.js. */
+(function () {
+  var timeFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  var dateFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  function tick() {
+    var now = new Date();
+    var t = timeFmt.format(now);
+    var a = document.getElementById('clock'); if (a) a.textContent = t + ' ICT';
+    var d = document.getElementById('dateLine'); if (d) d.textContent = dateFmt.format(now) + ' — PHNOM PENH';
+    var b = document.getElementById('clockReadout'); if (b) b.textContent = t;
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+<script>
+/* Surface JS errors on the page so a live test can see them (no silent failure). */
+window.addEventListener('error', function (e) {
+  var el = document.getElementById('jsError');
+  if (el) el.textContent = 'JS ERROR: ' + (e.message || e.error || 'unknown') + ' — ' + (e.filename || '') + ':' + (e.lineno || '');
+});
+</script>
+<script src="app.js?v=v1.3.6-voice-reply"></script>
+<script src="lorvath-panel.js?v=v1.3.6-voice-reply"></script>
+<script src="mobile.js?v=v1.3.6-voice-reply"></script>
+</body>
+</html>
